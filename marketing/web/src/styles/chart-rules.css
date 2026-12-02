@@ -32,6 +32,7 @@
  */
 :where(
   .ch-list li + li,
+  .ch-day:not([hidden]) ~ .ch-day,
   .ch-night:not([hidden]) ~ .ch-night:not(.ch-night--lead),
   .ch-contact-part + .ch-contact-part,
   .ch-find-walk,
@@ -54,6 +55,7 @@
 /* The same two lists: the line itself, centred on that edge */
 :is(
   .ch-list li + li,
+  .ch-day:not([hidden]) ~ .ch-day,
   .ch-night:not([hidden]) ~ .ch-night:not(.ch-night--lead),
   .ch-contact-part + .ch-contact-part,
   .ch-find-walk,

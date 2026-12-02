@@ -27,9 +27,9 @@ const shut = closedDays(await fetchOpeningHours());
   id="whats-on"
   aria-labelledby="home-whats-on"
 >
-  <header class="ch-home-head">
+  <header class="ch-home-head ch-home-head--stacked">
     <h2 class="ch-poster" id="home-whats-on">What’s on</h2>
-    <p class="ch-home-head-note">
+    <p class="ch-lead ch-ital">
       Something on most nights. DJs, bands, chess, the odd party.{
         shut && ` Shut ${shut}.`
       }

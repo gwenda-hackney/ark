@@ -191,6 +191,38 @@ describe("series page", () => {
     expect(html).not.toContain("chez-pickle.webp");
   });
 
+  it("opens a pop-up kitchen on the chosen night when ?date= is given and lists the others", async () => {
+    sanity.series = [
+      series("chez-pickle", {
+        title: "Chez Pickle",
+        category: "popup",
+        schedule: "repeating",
+        recurrence: "Every Thursday and Friday",
+      }),
+    ];
+    sanity.events = [
+      night("chez-pickle", "2099-01-08", {
+        title: "Chez Pickle",
+        startTime: "17:00",
+        endTime: "22:00",
+      }),
+      night("chez-pickle", "2099-01-09", {
+        title: "Chez Pickle",
+        startTime: "18:00",
+        endTime: "22:00",
+      }),
+    ];
+    const html = await (
+      await render("/whats-on/chez-pickle/?date=2099-01-09")
+    ).text();
+    expect(html).toContain(`href="${ORIGIN}/whats-on/chez-pickle/"`);
+    expect(html).toContain("Fri 9 Jan, 6–10pm");
+    expect(html).toContain(">Book a table for Fri 9 Jan</a>");
+    expect(html).toContain("dateTime=2099-01-09T18:00");
+    expect(html).toContain("More dates");
+    expect(html).toContain('href="/whats-on/chez-pickle/?date=2099-01-08"');
+  });
+
   it("sends people to a form when the event's link in ops is one of ours", async () => {
     // Hiring the place: no dates, and its Link is the party enquiry form.
     sanity.series = [

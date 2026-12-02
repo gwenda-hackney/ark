@@ -4,8 +4,10 @@ import { renderEventPage } from "../_lib/event-pages.js";
 export async function onRequestGet(context) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const response = await renderEventPage(env, url.pathname, async (path) =>
-    (await env.ASSETS.fetch(new URL(path, request.url))).text(),
+  const response = await renderEventPage(
+    env,
+    `${url.pathname}${url.search}`,
+    async (path) => (await env.ASSETS.fetch(new URL(path, request.url))).text(),
   );
   // One address per page: the canonical ends in a slash, so send the bare one there.
   if (response?.ok && !url.pathname.endsWith("/")) {
