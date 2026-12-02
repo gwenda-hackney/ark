@@ -242,18 +242,33 @@ function stickerDay(detail, nextIso) {
  * @param {Array<object>} [options.nights] every night of the series, in date order
  * @param {string} options.today YYYY-MM-DD at the bar
  * @param {Map<string, string>} [options.parts] HTML only the build knows
+ * @param {string} [options.selectedDate] YYYY-MM-DD when opened for a specific night
  */
 export function eventPageModel(
   detail,
-  { category = "event", nights = [], today, parts = new Map() } = {},
+  {
+    category = "event",
+    nights = [],
+    today,
+    parts = new Map(),
+    selectedDate = "",
+  } = {},
 ) {
   const kind =
     category === "promotion" || category === "popup" ? category : "event";
   const title = text(detail.title);
-  const upcoming = nights.filter((night) => text(night.date) >= today);
+  const allNights = nights.length ? nights : detail.nights || [];
+  const upcoming = allNights.filter((night) => text(night.date) >= today);
   const repeating = detail.schedule === "repeating";
   const featured = detail.featuredGuest || null;
-  const next = featured || detail.nights?.[0] || null;
+  const requested = text(selectedDate);
+  const chosen =
+    requested && requested >= today
+      ? (detail.nights || []).find((night) => text(night.date) === requested) ||
+        upcoming.find((night) => text(night.date) === requested) ||
+        null
+      : null;
+  const next = chosen || featured || detail.nights?.[0] || null;
   /** An event over several days: each day gets its own block. */
   const days = kind === "event" && !repeating ? detail.nights || [] : [];
   const severalDays = days.length > 1;
@@ -264,13 +279,20 @@ export function eventPageModel(
   const logo = kind === "popup" ? logoModel(detail.logo, title) : null;
   const picture = logo
     ? null
-    : pictureModel(featured?.heroImageUrl || detail.heroImageUrl, {
-        alt: featured?.heroImage?.alt || `${title} flyer`,
-        position:
-          featured?.heroObjectPosition ||
-          detail.heroImage?.objectPosition ||
-          detail.heroObjectPosition,
-      });
+    : pictureModel(
+        chosen?.heroImageUrl || featured?.heroImageUrl || detail.heroImageUrl,
+        {
+          alt:
+            chosen?.heroImage?.alt ||
+            featured?.heroImage?.alt ||
+            `${title} flyer`,
+          position:
+            chosen?.heroObjectPosition ||
+            featured?.heroObjectPosition ||
+            detail.heroImage?.objectPosition ||
+            detail.heroObjectPosition,
+        },
+      );
 
   let when = "";
   if (kind === "promotion") {
@@ -278,9 +300,9 @@ export function eventPageModel(
       .filter(Boolean)
       .join(", ");
   } else if (kind === "popup") {
-    when = [popupWhen(detail, nights, today), nextSpan]
-      .filter(Boolean)
-      .join(", ");
+    when = chosen
+      ? [shortDate(chosen.date), nextSpan].filter(Boolean).join(", ")
+      : [popupWhen(detail, nights, today), nextSpan].filter(Boolean).join(", ");
   } else if (severalDays) {
     when = `${shortDate(days[0].date)} to ${shortDate(days.at(-1).date)}`;
   } else if (next?.date) {
@@ -300,7 +322,7 @@ export function eventPageModel(
   const words = severalDays
     ? text(detail.fullDescription || detail.description)
     : text(
-        featured?.description ||
+        (!chosen && featured?.description) ||
           detail.fullDescription ||
           next?.description ||
           detail.description,
@@ -312,11 +334,15 @@ export function eventPageModel(
     tag:
       kind === "promotion" ? "Deal" : kind === "popup" ? "Pop-up kitchen" : "",
     date: kind === "event" && next?.date ? stickerDay(detail, next.date) : null,
-    tonight: kind === "event" && next?.date === today,
+    tonight:
+      (kind === "event" || (kind === "popup" && Boolean(chosen))) &&
+      next?.date === today,
     label:
       kind === "event" && next?.date
-        ? dayLabel(next.date, today, repeating)
-        : "",
+        ? dayLabel(next.date, today, Boolean(repeating && !chosen))
+        : kind === "popup" && chosen?.date
+          ? dayLabel(chosen.date, today, false)
+          : "",
     when,
     offer: severalDays
       ? text(detail.offer)
@@ -382,15 +408,15 @@ export function eventPageModel(
       })
     : [];
 
-  /** A repeating night: the dates after the next one. */
+  /** A repeating night or pop-up kitchen: the other upcoming dates. */
   let moreDates = [];
-  if (kind === "event" && repeating && next?.date) {
+  if ((kind === "popup" || (kind === "event" && repeating)) && next?.date) {
     const listed = (detail.upcomingDates || []).filter(
       (row) => row.displaced || row.date !== next.date,
     );
     const seen = new Set([next.date, ...listed.map((row) => row.date)]);
     const later = upcoming
-      .filter((night) => !seen.has(night.date) && night.date > next.date)
+      .filter((night) => !seen.has(night.date) && night.date !== next.date)
       .map((night) => ({
         date: night.date,
         artist: night.artist || "",
@@ -400,18 +426,26 @@ export function eventPageModel(
         time: night.time || "",
         note: "",
       }));
+    const seriesSlug = text(detail.seriesId);
     moreDates = [...listed, ...later]
       .sort((a, b) => text(a.date).localeCompare(text(b.date)))
       .slice(0, MORE_DATES)
       .map((row) => {
         const rowSpan = span(row);
+        const book =
+          form || row.displaced ? null : bookModel(row, today, bookWords);
         return {
           date: text(row.date),
           day: shortDate(row.date),
+          href:
+            seriesSlug && !row.displaced
+              ? `/whats-on/${encodeURIComponent(seriesSlug)}/?date=${encodeURIComponent(text(row.date))}`
+              : "",
           // The time only where it isn't the usual one.
           when: rowSpan && rowSpan !== nextSpan ? rowSpan : "",
           guest: row.isSpecialEdition ? text(row.artist) : "",
           note: text(row.note),
+          book: book ? { href: book.href, label: book.label } : null,
           instead:
             row.displaced && row.href
               ? { href: row.href, line: text(row.line) }
@@ -641,19 +675,45 @@ function moreDatesHtml(rows) {
               <a href="${row.instead.href}">${row.instead.line}</a>
             </li>`
           : html`<li class="ch-event-date">
-              <time datetime="${row.date}">${row.day}</time>${
-                row.when
-                  ? html`<span class="ch-event-date-time">${row.when}</span>`
-                  : ""
+              ${
+                row.href
+                  ? html`<a class="ch-event-date-link" href="${row.href}"
+                      ><time datetime="${row.date}">${row.day}</time></a
+                    >`
+                  : html`<time datetime="${row.date}">${row.day}</time>`
               }${
-                row.guest
-                  ? html`<span class="ch-event-date-note"
-                      >with ${row.guest}</span
+                row.when || row.guest || row.note
+                  ? html`<span class="ch-event-date-meta"
+                      >${
+                        row.when
+                          ? html`<span class="ch-event-date-time"
+                              >${row.when}</span
+                            >`
+                          : ""
+                      }${
+                        row.guest
+                          ? html`<span class="ch-event-date-note"
+                              >with ${row.guest}</span
+                            >`
+                          : ""
+                      }${
+                        row.note
+                          ? html`<span class="ch-event-date-note"
+                              >${row.note}</span
+                            >`
+                          : ""
+                      }</span
                     >`
                   : ""
               }${
-                row.note
-                  ? html`<span class="ch-event-date-note">${row.note}</span>`
+                row.book
+                  ? html`<a${attrs({
+                      class: "ch-event-date-book",
+                      href: row.book.href,
+                      target: "_blank",
+                      rel: "noopener noreferrer",
+                      "aria-label": row.book.label,
+                    })}>Book</a>`
                   : ""
               }
             </li>`,

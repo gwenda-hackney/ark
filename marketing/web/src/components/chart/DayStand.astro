@@ -13,6 +13,7 @@ export interface DayStandCard {
   title: string;
   href: string;
   when: string;
+  note?: string;
   offer: string;
   photoPosition: string;
   colourStyle: string;
@@ -33,14 +34,23 @@ export interface DayStandCard {
 interface Props {
   card: DayStandCard;
   loading: "eager" | "lazy";
+  /** Lead card in a day with no event: large flyer beside the words. */
+  lead?: boolean;
 }
 
-const { card, loading } = Astro.props;
+const { card, loading, lead = false } = Astro.props;
+const Tag = lead ? "div" : "li";
+const Name = lead ? "span" : "h4";
 ---
 
-<li
+<Tag
   data-series={card.series || undefined}
-  class:list={["ch-stand", "ch-day-stand", `ch-stand--${card.kind}`]}
+  class:list={[
+    "ch-stand",
+    "ch-day-stand",
+    lead && "ch-day-stand--lead",
+    `ch-stand--${card.kind}`,
+  ]}
   style={[
     `--shape: ${card.logo ? 0.8 : (card.picture?.ratio ?? 0.8)}`,
     card.colourStyle,
@@ -60,7 +70,13 @@ const { card, loading } = Astro.props;
         <img
           src={card.picture.src}
           srcset={card.picture.srcset || undefined}
-          sizes={card.picture.srcset ? "8rem" : undefined}
+          sizes={
+            card.picture.srcset
+              ? lead
+                ? "(max-width: 40rem) 92vw, 22rem"
+                : "8rem"
+              : undefined
+          }
           alt=""
           loading={loading}
           style={
@@ -86,14 +102,14 @@ const { card, loading } = Astro.props;
         <ChartRecord size="large" class="ch-night-mark" />
       )
     }
-    {card.tag && <StandTag kind={card.kind} tag={card.tag} />}
   </span>
   <div class="ch-stand-body">
-    <h4 class="ch-stand-name">
+    {card.tag && <StandTag kind={card.kind} tag={card.tag} />}
+    <Name class="ch-stand-name">
       <a href={card.href} class="ch-stand-link">
         {card.title}
       </a>
-    </h4>
+    </Name>
     {
       (card.whenDay || card.when) && (
         <p class="ch-night-time">
@@ -102,6 +118,7 @@ const { card, loading } = Astro.props;
         </p>
       )
     }
+    {lead && card.note && <p class="ch-night-note">{card.note}</p>}
     {card.offer && <p class="ch-night-offer">{card.offer}</p>}
     {
       card.links.length > 0 && (
@@ -119,4 +136,4 @@ const { card, loading } = Astro.props;
       )
     }
   </div>
-</li>
+</Tag>

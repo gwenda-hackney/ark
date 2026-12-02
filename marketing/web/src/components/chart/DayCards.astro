@@ -163,13 +163,20 @@ function eventCard(run: { start: string; end: string; nights: Event[] }) {
     photoPosition: night.seriesHeroObjectPosition || "",
     picture: photo ? picture(photo) : null,
     href: night.seriesId
-      ? `/whats-on/${encodeURIComponent(night.seriesId)}`
+      ? `/whats-on/${encodeURIComponent(night.seriesId)}${
+          run.end === run.start && night.date
+            ? `/?date=${encodeURIComponent(night.date)}`
+            : ""
+        }`
       : "/whats-on",
   };
 }
 
 /** A deal's or pop-up's card for one day: that day's hours. */
-function standCard(stand: { kind: "deal" | "popup"; night: Event }) {
+function standCard(
+  stand: { kind: "deal" | "popup"; night: Event },
+  logoWidth = 240,
+) {
   const card = (stand.kind === "deal" ? deals : kitchens).get(
     stand.night.seriesId,
   );
@@ -177,6 +184,10 @@ function standCard(stand: { kind: "deal" | "popup"; night: Event }) {
   return {
     ...card,
     kind: stand.kind,
+    href:
+      stand.kind === "popup" && stand.night.date
+        ? `${card.href}/?date=${encodeURIComponent(stand.night.date)}`
+        : card.href,
     when: formatEventSpan(
       stand.night.startTime,
       stand.night.endTime,
@@ -186,10 +197,41 @@ function standCard(stand: { kind: "deal" | "popup"; night: Event }) {
     picture: card.photo ? picture(card.photo) : null,
     logo: card.logo
       ? {
-          src: sizedImageUrl(card.logo.url, 240),
-          srcset: `${sizedImageUrl(card.logo.url, 240)} 1x, ${sizedImageUrl(card.logo.url, 480)} 2x`,
+          src: sizedImageUrl(card.logo.url, logoWidth),
+          srcset: `${sizedImageUrl(card.logo.url, logoWidth)} 1x, ${sizedImageUrl(card.logo.url, logoWidth * 2)} 2x`,
         }
       : null,
+  };
+}
+
+/**
+ * Every day has one large flyer on the left: event -> pop-up -> deal.
+ * When a day has no event, the first pop-up (else first deal) takes the
+ * large slot, and any remaining stands sit smaller beside it.
+ */
+function dayLeadAndStands(day: (typeof days)[number]) {
+  const eventCards = day.events.map(eventCard);
+  if (eventCards.length > 0 || day.stands.length === 0) {
+    return {
+      eventCards,
+      leadStand: null,
+      standCards: day.stands
+        .map((stand) => standCard(stand))
+        .filter((card) => card !== null),
+    };
+  }
+  const popupAt = day.stands.findIndex((stand) => stand.kind === "popup");
+  const leadAt = popupAt >= 0 ? popupAt : 0;
+  const leadStand = standCard(day.stands[leadAt], 340);
+  const rest = leadStand
+    ? day.stands.filter((_, index) => index !== leadAt)
+    : day.stands;
+  return {
+    eventCards,
+    leadStand,
+    standCards: rest
+      .map((stand) => standCard(stand))
+      .filter((card) => card !== null),
   };
 }
 
@@ -230,6 +272,10 @@ const laterCards = later
         return {
           ...stand,
           kind,
+          href:
+            kind === "popup" && night.date
+              ? `${stand.href}/?date=${encodeURIComponent(night.date)}`
+              : stand.href,
           series: night.seriesId,
           whenDay: `From ${shortDay(night.date)}`,
           when: hours,
@@ -276,8 +322,7 @@ const weeks = groups.map((start) => ({
       ...day,
       name: dayName(day.date),
       label: dayLabel(day.date, today, day.end),
-      eventCards: day.events.map(eventCard),
-      standCards: day.stands.map(standCard).filter((card) => card !== null),
+      ...dayLeadAndStands(day),
     })),
 }));
 /** The first picture on the page loads with it when it's in the first view. */
@@ -306,7 +351,9 @@ const loading = () => {
             <li
               class:list={[
                 "ch-day",
-                day.eventCards.length === 0 && "ch-day--stands",
+                day.eventCards.length === 0 &&
+                  !day.leadStand &&
+                  "ch-day--stands",
                 day.date <= today && today <= day.end && "ch-day--tonight",
               ]}
               data-day={day.date}
@@ -321,8 +368,11 @@ const loading = () => {
                 <span class="ch-day-name">{day.name}</span>
               </h3>
               <div class="ch-day-grid">
-                {day.eventCards.length > 0 && (
+                {(day.eventCards.length > 0 || day.leadStand) && (
                   <div class="ch-day-events">
+                    {day.leadStand && (
+                      <DayStand card={day.leadStand} lead loading={loading()} />
+                    )}
                     {day.eventCards.map((card) => (
                       <a
                         href={card.href}

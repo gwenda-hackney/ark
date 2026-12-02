@@ -68,7 +68,14 @@ function shellParts(html) {
  * answer: it has no such page either, so that is its "Nothing here" page
  * with a 404 (src/pages/404.astro), not home.
  */
-export async function resolveEventPage(env, pathname) {
+export async function resolveEventPage(env, pathWithQuery) {
+  const queryAt = pathWithQuery.indexOf("?");
+  const pathname =
+    queryAt >= 0 ? pathWithQuery.slice(0, queryAt) : pathWithQuery;
+  const selectedDate =
+    queryAt >= 0
+      ? new URLSearchParams(pathWithQuery.slice(queryAt + 1)).get("date") || ""
+      : "";
   if (!pathname.startsWith("/whats-on/")) return null;
   const parts = pathname
     .replace(/\/+$/, "")
@@ -80,10 +87,10 @@ export async function resolveEventPage(env, pathname) {
     return { redirect: MOVED_PAGES.get(parts[0]), status: 301 };
   if (`/whats-on/${parts[0]}` === SERIES_SHELL)
     return { redirect: "/whats-on/", status: 302 };
-  return resolveSeries(env, parts[0]);
+  return resolveSeries(env, parts[0], selectedDate);
 }
 
-async function resolveSeries(env, seriesId) {
+async function resolveSeries(env, seriesId, selectedDate = "") {
   const { occurrences, series } = await fetchPublishedCatalog(env);
   const detail = buildSeriesDetail(occurrences, seriesId, {
     // Every day of an event on the one page (the feed's most).
@@ -93,7 +100,13 @@ async function resolveSeries(env, seriesId) {
   if (!detail) {
     // A web address changed in ops: the old one leads to the series.
     const moved = seriesRedirects(series).find((row) => row.from === seriesId);
-    if (moved) return { redirect: `/whats-on/${moved.to}/`, status: 301 };
+    if (moved)
+      return {
+        redirect: `/whats-on/${moved.to}/${
+          selectedDate ? `?date=${encodeURIComponent(selectedDate)}` : ""
+        }`,
+        status: 301,
+      };
     // A series that has had its last night: what's on now instead.
     const known =
       series.some((row) => row.seriesId === seriesId) ||
@@ -124,7 +137,7 @@ async function resolveSeries(env, seriesId) {
           pageUrl: record?.pageUrl || "",
           logo: record?.logo || null,
         },
-        { category, nights, today: londonToday(), parts },
+        { category, nights, today: londonToday(), parts, selectedDate },
       );
       const body = renderEventBody(model, { pending });
       return fillShell(

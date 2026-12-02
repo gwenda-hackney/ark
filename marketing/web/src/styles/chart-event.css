@@ -311,10 +311,11 @@ a.ch-event-photo:focus-visible img {
 }
 
 .ch-event-date {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
   align-items: baseline;
-  gap: 0 0.75rem;
+  column-gap: 0.75rem;
+  row-gap: 0.125rem;
   padding: 0.375rem 0;
   font-size: 1.0625rem;
   color: var(--ch-ink-2);
@@ -329,6 +330,33 @@ a.ch-event-photo:focus-visible img {
   white-space: nowrap;
 }
 
+.ch-event-date-link,
+.ch-event-date > time {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+  transition: color 0.2s ease;
+}
+
+.ch-event-date-link:hover time,
+.ch-event-date-link:focus-visible time {
+  color: var(--ch-mustard);
+}
+
+.ch-event-date-meta {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.ch-event-date:has(.ch-event-date-book) .ch-event-date-meta {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}
+
 .ch-event-date-time {
   font-family: var(--ch-pen);
   font-weight: 600;
@@ -338,7 +366,28 @@ a.ch-event-photo:focus-visible img {
   white-space: nowrap;
 }
 
+.ch-page .ch-event-date-book {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+  font-family: var(--ch-caps);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ch-mustard);
+  border-bottom: 1.5px solid currentcolor;
+  padding-bottom: 0.0625rem;
+  transition: color 0.2s ease;
+}
+
+.ch-page .ch-event-date-book:hover,
+.ch-page .ch-event-date-book:focus-visible {
+  color: var(--ch-cream);
+}
+
 .ch-event-date--instead {
+  display: block;
   grid-column: 1 / -1;
 }
 
@@ -466,7 +515,8 @@ a.ch-event-photo:focus-visible img {
     min-height: 2.75rem;
   }
 
-  .ch-page .ch-event-link {
+  .ch-page .ch-event-link,
+  .ch-page .ch-event-date-book {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -475,5 +525,11 @@ a.ch-event-photo:focus-visible img {
     text-decoration: underline;
     text-decoration-thickness: 1.5px;
     text-underline-offset: 0.3em;
+  }
+
+  .ch-page .ch-event-date-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
   }
 }
