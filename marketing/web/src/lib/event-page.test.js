@@ -424,6 +424,62 @@ describe("a pop-up kitchen", () => {
       '<a class="ch-btn" href="/kitchen">See the menu</a>',
     );
   });
+
+  it("shows the other available nights and lets you open or book a chosen night", () => {
+    const multi = {
+      ...kitchen,
+      schedule: "repeating",
+      nights: [
+        night("2099-01-08", {
+          title: "Chez Pickle",
+          startTime: "17:00",
+          endTime: "22:00",
+        }),
+        night("2099-01-09", {
+          title: "Chez Pickle",
+          startTime: "17:00",
+          endTime: "22:00",
+        }),
+        night("2099-01-12", {
+          title: "Chez Pickle",
+          startTime: "18:00",
+          endTime: "22:00",
+        }),
+      ],
+    };
+    const defaultView = page(multi, {
+      category: "popup",
+      nights: multi.nights,
+      parts,
+    });
+    expect(defaultView.model.moreDates.map((row) => row.date)).toEqual([
+      "2099-01-09",
+      "2099-01-12",
+    ]);
+    expect(defaultView.html).toContain("More dates");
+    expect(defaultView.html).toContain(
+      'href="/whats-on/chez-pickle/?date=2099-01-09"',
+    );
+    expect(defaultView.html).toContain("dateTime=2099-01-09T17:00");
+    expect(defaultView.html).toContain("dateTime=2099-01-12T18:00");
+
+    const chosenView = page(multi, {
+      category: "popup",
+      nights: multi.nights,
+      parts,
+      selectedDate: "2099-01-09",
+    });
+    expect(chosenView.model.lead.when).toBe("Fri 9 Jan, 5–10pm");
+    expect(chosenView.model.lead.book).toEqual({
+      href: bookingUrlFor({ date: "2099-01-09", time: "17:00" }),
+      label: "Book a table for Fri 9 Jan",
+    });
+    expect(chosenView.model.moreDates.map((row) => row.date)).toEqual([
+      "2099-01-08",
+      "2099-01-12",
+    ]);
+    expect(chosenView.html).toContain("dateTime=2099-01-08T17:00");
+  });
 });
 
 describe("a series with no dates yet", () => {

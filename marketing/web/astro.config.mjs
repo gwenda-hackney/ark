@@ -447,7 +447,7 @@ function devEventPages() {
           }
           const response = await renderEventPage(
             devApiEnv(),
-            url.pathname,
+            `${url.pathname}${url.search}`,
             async (path) =>
               // Dev annotates every tag (<series-body data-astro-source-file=…>),
               // which hides the tags the fill replaces; the build doesn't.
