@@ -39,6 +39,7 @@ import { eventRepository } from "./event-repository.js";
 import {
   buildEvent,
   buildNight,
+  checkedBookingCampaign,
   checkedCategory,
   clockTime,
   eventFieldsFromInput,
@@ -648,6 +649,17 @@ export async function setEventAccentColor(env, id, color) {
   const events = eventRepository(env);
   await events.get(id);
   const record = await events.update(id, { accentColor: checkedAccentColor(color) });
+  return buildEvent(record, await events.nightsOf(id), buildOptions(env));
+}
+
+/**
+ * Set a series' OpenTable campaign tag (`ot_campaign`) on its own without
+ * re-validating legacy schedule fields or touching calendar syncs.
+ */
+export async function setEventBookingCampaign(env, id, campaign) {
+  const events = eventRepository(env);
+  await events.get(id);
+  const record = await events.update(id, { bookingCampaign: checkedBookingCampaign(campaign) });
   return buildEvent(record, await events.nightsOf(id), buildOptions(env));
 }
 
