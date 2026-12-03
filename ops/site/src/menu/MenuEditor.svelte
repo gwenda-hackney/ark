@@ -24,6 +24,7 @@
 		NativeSelect,
 		Segmented,
 		Skeleton,
+		Switch,
 		TextField,
 		UpdateWebsiteDialog,
 	} from "../ui";
@@ -450,6 +451,16 @@
 								options={popupOptions}
 								disabled={page.details.kind !== "kitchen"}
 							/>
+						</Field>
+						<Field
+							class="span-6"
+							label="Website"
+							for="menu-enabled"
+							hint={page.details.enabled
+								? "Live for the dates and days set here (stays Draft when off)."
+								: "Draft: hidden from gwenda.co.uk until you turn it on."}
+						>
+							<Switch id="menu-enabled" bind:checked={page.details.enabled} label="Show on website" />
 						</Field>
 					</FormSection>
 					<button type="submit" hidden aria-hidden="true" tabindex="-1"></button>

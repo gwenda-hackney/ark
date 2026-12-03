@@ -171,7 +171,8 @@ export type PopupMenu = {
   days: string[];
   daysLabel: string;
   datesLabel: string;
-  status: "on" | "coming" | "ended";
+  enabled: boolean;
+  status: "on" | "coming" | "ended" | "draft";
   statusLabel: string;
 };
 

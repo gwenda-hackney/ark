@@ -19,7 +19,7 @@ import { menuRepository } from "./menu-repository.js";
  *
  * @returns {Promise<Array<{ id: string, name: string, kind: "bar" | "kitchen",
  *   startsOn: string, endsOn: string, days: string[], daysLabel: string,
- *   datesLabel: string, status: "on" | "coming" | "ended", statusLabel: string }>>}
+ *   datesLabel: string, enabled: boolean, status: "on" | "coming" | "ended" | "draft", statusLabel: string }>>}
  */
 export async function menusForPopup(env, seriesId, { today = londonToday() } = {}) {
   const id = Number(seriesId);
@@ -38,6 +38,7 @@ export async function menusForPopup(env, seriesId, { today = londonToday() } = {
         days: menuDayList(menu.days),
         daysLabel: menuDaysLabel(menu.days),
         datesLabel: menuDatesLabel(menu),
+        enabled: menu.enabled !== false,
         status,
         statusLabel: MENU_STATUS_LABELS[status],
       };

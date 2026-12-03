@@ -14,13 +14,14 @@ export const MENU_STATUS_TONES: Record<Menu["status"], string> = {
 	on: "success",
 	coming: "info",
 	ended: "neutral",
+	draft: "neutral",
 };
 
 const days = (value: readonly string[] | undefined): MenuDay[] => menuDayList(value ?? []) as MenuDay[];
 
-/** A new menu: drinks, ongoing, every day. */
+/** A new menu: drinks, ongoing, every day, ready for the website. */
 export function blankMenu(): MenuInput {
-	return { name: "", kind: "bar", startsOn: "", endsOn: "", days: [], popupSeriesId: "" };
+	return { name: "", kind: "bar", startsOn: "", endsOn: "", days: [], enabled: true, popupSeriesId: "" };
 }
 
 /** A menu as saved, in the form's terms. */
@@ -31,6 +32,7 @@ export function menuDraft(menu: Menu): MenuInput {
 		startsOn: menu.startsOn,
 		endsOn: menu.endsOn,
 		days: days(menu.days),
+		enabled: menu.enabled !== false,
 		popupSeriesId: menu.popupSeriesId || "",
 	};
 }
@@ -46,6 +48,7 @@ export function popupDraft(popup: MenuPopupRun): MenuInput {
 		startsOn: popup.startsOn,
 		endsOn: popup.endsOn,
 		days: days(popup.days),
+		enabled: true,
 		popupSeriesId: popup.id,
 	};
 }
@@ -58,6 +61,7 @@ export function sameMenu(a: MenuInput, b: MenuInput): boolean {
 		a.startsOn === b.startsOn &&
 		a.endsOn === b.endsOn &&
 		days(a.days).join(",") === days(b.days).join(",") &&
+		Boolean(a.enabled) === Boolean(b.enabled) &&
 		(a.kind === "kitchen" ? a.popupSeriesId : "") === (b.kind === "kitchen" ? b.popupSeriesId : "")
 	);
 }

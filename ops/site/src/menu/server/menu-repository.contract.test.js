@@ -453,6 +453,7 @@ repositoryContract("MenuRepository menus", {
         startsOn: "2026-11-12",
         endsOn: "2026-11-28",
         days: "thu,fri,sat",
+        enabled: true,
         popupSeriesId: 41,
         order: 2,
       });

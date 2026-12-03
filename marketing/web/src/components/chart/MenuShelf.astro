@@ -96,7 +96,9 @@ const LOGO_WIDTH = 72;
             {heads && (
               <h2 class="ch-menu-name">
                 {menu.name}
-                <span class="ch-menu-days"> · {menu.days}</span>
+                <span class="ch-menu-days">
+                  {menu.dates ? ` · ${menu.dates}` : ""} · {menu.days}
+                </span>
                 {marks && menu.today && <span class="ch-today">Today</span>}
               </h2>
             )}

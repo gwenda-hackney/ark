@@ -57,5 +57,8 @@ describe("a menu's dates", () => {
     assert.equal(menuRunsOn(brunch, "2026-11-20"), false, "a Friday");
     assert.equal(menuRunsOn(brunch, "2026-11-07"), false, "before it starts");
     assert.equal(menuRunsOn({}, "2026-11-20"), true);
+    const draft = { ...brunch, enabled: false };
+    assert.equal(menuStatus(draft, "2026-11-21"), "draft");
+    assert.equal(menuRunsOn(draft, "2026-11-21"), false);
   });
 });

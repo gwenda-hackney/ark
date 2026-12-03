@@ -3,7 +3,7 @@ import { describe, it } from "vitest";
 import { MenuPageDraft, saveReport, type SavePort } from "./menu-page-draft.svelte";
 import type { MenuInput, MenuItemChapter, MenuPageItem } from "./types";
 
-const details: MenuInput = { name: "Chez Pickle", kind: "kitchen", startsOn: "", endsOn: "", days: [], popupSeriesId: "9" };
+const details: MenuInput = { name: "Chez Pickle", kind: "kitchen", startsOn: "", endsOn: "", days: [], enabled: true, popupSeriesId: "9" };
 
 const item = (id: string, name: string, price: string, otherMenus: string[] = []): MenuPageItem => ({
 	id,

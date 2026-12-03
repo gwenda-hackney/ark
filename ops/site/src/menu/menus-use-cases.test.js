@@ -737,4 +737,81 @@ describe("menus: Menu → Menus, a menu's page, and a pop-up's menus in Events",
       ["Drinks", "Chez Pickle", "Brunch"],
     );
   });
+
+  it("keeps a Draft menu hidden from the website until turned on", async () => {
+    const food = await ops.addMenu({ name: "Chez Pickle", kind: "kitchen", popupSeriesId: String(pickle.id) });
+    const base = await ops.section("Chez Pickle", { menuId: food.id });
+    await ops.item({ name: "OG Burger", sectionId: base._id, price: "14", placements: [{ channel: "digital", sectionId: base._id }] });
+
+    const xmas = await ops.addMenu({
+      name: "Christmas Menu",
+      kind: "kitchen",
+      startsOn: "2026-12-17",
+      endsOn: "2026-12-19",
+      days: ["thu", "fri", "sat"],
+      enabled: false,
+      popupSeriesId: String(pickle.id),
+    });
+    assert.deepEqual(
+      { enabled: xmas.enabled, status: xmas.status, statusLabel: xmas.statusLabel },
+      { enabled: false, status: "draft", statusLabel: "Draft" },
+    );
+    const xmasSection = await ops.section("Festive Burgers", { menuId: xmas.id });
+    await ops.item({ name: "The Cheek Of It", sectionId: xmasSection._id, price: "16.50", placements: [{ channel: "digital", sectionId: xmasSection._id }] });
+    await ops.updateWebsite();
+
+    const menuDoc = (id) =>
+      [...world.sanity.docs.values()].find((doc) => doc._type === "menu" && doc._id === `menu-${id}`);
+    assert.equal(menuDoc(xmas.id).enabled, false);
+
+    const catalog = {
+      series: [{ seriesId: pickle.slug, title: "Chez Pickle", category: "popup" }],
+      occurrences: [
+        { seriesId: pickle.slug, date: "2026-11-26" },
+        { seriesId: pickle.slug, date: "2026-12-17" },
+      ],
+    };
+    const sanityMenus = () =>
+      [...world.sanity.docs.values()]
+        .filter((doc) => doc._type === "menu")
+        .map((doc) => ({
+          id: doc.slug.current,
+          name: doc.name,
+          kind: doc.kind,
+          startsOn: doc.startsOn || "",
+          endsOn: doc.endsOn || "",
+          days: doc.days || [],
+          ...(doc.enabled === false ? { enabled: false } : {}),
+          popupSeriesId: pickle.slug,
+        }));
+    const sanitySections = () =>
+      [...world.sanity.docs.values()]
+        .filter((doc) => doc._type === "menuSection")
+        .map((doc) => ({
+          id: doc.slug.current,
+          title: doc.title,
+          kind: doc.kind || "kitchen",
+          menuId: doc.menu?._ref?.replace(/^menu-/, "") === xmas.id ? xmas.slug : food.slug,
+          popupSeriesId: pickle.slug,
+          items: [...world.sanity.docs.values()]
+            .filter((item) => item._type === "menuItem" && item.section?._ref === doc._id)
+            .map((item) => ({ id: item._id, name: item.name, price: item.price })),
+        }));
+
+    // While Draft: hidden from gwenda.co.uk kitchen shelf.
+    assert.deepEqual(
+      menuShelf("kitchen", { sections: sanitySections(), menus: sanityMenus() }, catalog, "2026-11-26").menus.map((m) => m.name),
+      ["Chez Pickle"],
+    );
+
+    // Turned on: appears on gwenda.co.uk once published.
+    const turnedOn = await ops.editMenu(xmas, { enabled: true });
+    assert.deepEqual({ enabled: turnedOn.enabled, status: turnedOn.status }, { enabled: true, status: "coming" });
+    await ops.updateWebsite();
+    assert.equal(menuDoc(xmas.id).enabled, undefined);
+    assert.deepEqual(
+      menuShelf("kitchen", { sections: sanitySections(), menus: sanityMenus() }, catalog, "2026-11-26").menus.map((m) => m.name),
+      ["Chez Pickle", "Christmas Menu"],
+    );
+  });
 });

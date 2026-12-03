@@ -15,11 +15,11 @@ export const MENU_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const SHORT_DAY = { mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat", sun: "Sun" };
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** A menu's status on a day: running, not started yet, or over. */
-export const MENU_STATUSES = ["on", "coming", "ended"];
+/** A menu's status on a day: running, not started yet, over, or in draft. */
+export const MENU_STATUSES = ["on", "coming", "ended", "draft"];
 
 /** How ops says each status. */
-export const MENU_STATUS_LABELS = { on: "On now", coming: "Coming up", ended: "Ended" };
+export const MENU_STATUS_LABELS = { on: "On now", coming: "Coming up", ended: "Ended", draft: "Draft" };
 
 /**
  * The days a menu runs, as given ("thu,fri", ["Thu", "fri"], "Thursday"),
@@ -75,6 +75,7 @@ export function menuDaysLabel(value) {
  * @returns {"on" | "coming" | "ended"}
  */
 export function menuStatus(menu, today) {
+  if (menu?.enabled === false) return "draft";
   const startsOn = cleanMenuDate(menu?.startsOn);
   const endsOn = cleanMenuDate(menu?.endsOn);
   if (endsOn && endsOn < today) return "ended";

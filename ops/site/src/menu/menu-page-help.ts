@@ -28,6 +28,6 @@ export const MENU_PAGE_HELP: PageHelpTopic[] = [
 	},
 	{
 		title: "Details",
-		body: "The menu's name, drinks or food, when it runs and on which days, and the pop-up kitchen it belongs to. Saved with Save menu, with everything else.",
+		body: "The menu's name, drinks or food, when it runs and on which days, the pop-up kitchen it belongs to, and whether it shows on gwenda.co.uk or stays in Draft. Saved with Save menu, with everything else.",
 	},
 ];

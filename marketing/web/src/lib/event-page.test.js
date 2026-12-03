@@ -627,3 +627,75 @@ describe("the gallery's heading", () => {
     });
   });
 });
+
+describe("a pop-up kitchen with multiple dated menus", () => {
+  const CHEZ_MENUS = JSON.stringify([
+    {
+      id: "chez-pickle",
+      name: "Chez Pickle",
+      href: "/kitchen#chez-pickle",
+      startsOn: "2099-01-01",
+      endsOn: "",
+      days: ["wed", "thu", "fri", "sat", "sun"],
+      datesLabel: "from 1 Jan",
+      daysLabel: "Wed–Sun",
+      bounded: false,
+    },
+    {
+      id: "chez-pickle-christmas-menu",
+      name: "Christmas Menu",
+      href: "/kitchen#chez-pickle-christmas-menu",
+      startsOn: "2099-01-14",
+      endsOn: "2099-01-16",
+      days: ["wed", "thu", "fri"],
+      datesLabel: "14–16 Jan",
+      daysLabel: "Wed–Fri",
+      bounded: true,
+    },
+  ]);
+
+  const chezDetail = {
+    seriesId: "chez-pickle",
+    title: "Chez Pickle",
+    description: "Smashed burgers.",
+    nights: [
+      night("2099-01-08"),
+      night("2099-01-14"),
+      night("2099-01-15"),
+      night("2099-01-17"),
+    ],
+  };
+
+  it("lists every active menu with its dates and switches the button for a chosen date", () => {
+    const parts = new Map([
+      BOOKINGS_ON,
+      ["menu:chez-pickle", "/kitchen#chez-pickle"],
+      ["menus:chez-pickle", CHEZ_MENUS.replace(/"/g, "&#34;")],
+    ]);
+
+    const mainView = page(chezDetail, {
+      category: "popup",
+      today: "2099-01-08",
+      parts,
+    });
+    expect(mainView.html).toContain(">See Chez Pickle</a>");
+    expect(mainView.html).toContain('<h2 class="ch-poster">Menus</h2>');
+    expect(mainView.html).toContain(
+      '<a class="ch-event-menu-name" href="/kitchen#chez-pickle-christmas-menu">Christmas Menu</a><span class="ch-event-menu-when">14–16 Jan · Wed–Fri</span>',
+    );
+    expect(mainView.html).toContain(
+      'href="/kitchen#chez-pickle-christmas-menu">Christmas Menu</a>',
+    );
+
+    const xmasView = page(chezDetail, {
+      category: "popup",
+      nights: chezDetail.nights,
+      today: "2099-01-08",
+      selectedDate: "2099-01-15",
+      parts,
+    });
+    expect(xmasView.html).toContain(
+      'href="/kitchen#chez-pickle-christmas-menu">See Christmas Menu</a>',
+    );
+  });
+});

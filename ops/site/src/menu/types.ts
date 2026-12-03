@@ -375,7 +375,8 @@ export type Menu = {
   popupSeriesId: string | null;
   popupName: string;
   orderRank: number;
-  status: "on" | "coming" | "ended";
+  enabled: boolean;
+  status: "on" | "coming" | "ended" | "draft";
   statusLabel: string;
   datesLabel: string;
   daysLabel: string;
@@ -405,6 +406,7 @@ export type MenuInput = {
   startsOn: string;
   endsOn: string;
   days: MenuDay[];
+  enabled: boolean;
   popupSeriesId: string;
 };
 export type SectionKind = "bar" | "kitchen";

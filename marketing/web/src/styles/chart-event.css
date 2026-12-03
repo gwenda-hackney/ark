@@ -386,6 +386,56 @@ a.ch-event-photo:focus-visible img {
   color: var(--ch-cream);
 }
 
+.ch-page .ch-event-date-menu {
+  font-family: var(--ch-pen);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  color: var(--ch-ink-3);
+  border-bottom: 1px solid currentcolor;
+  transition: color 0.2s ease;
+}
+
+.ch-page .ch-event-date-menu:hover,
+.ch-page .ch-event-date-menu:focus-visible {
+  color: var(--ch-mustard);
+}
+
+.ch-event-menus {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.625rem;
+  max-width: 44rem;
+}
+
+.ch-event-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.875rem;
+}
+
+.ch-page .ch-event-menu-name {
+  font-family: var(--ch-display);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  color: var(--ch-cream);
+  transition: color 0.2s ease;
+}
+
+.ch-page .ch-event-menu-name:hover,
+.ch-page .ch-event-menu-name:focus-visible {
+  color: var(--ch-mustard);
+}
+
+.ch-event-menu-when {
+  font-family: var(--ch-pen);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--ch-mustard);
+}
+
 .ch-event-date--instead {
   display: block;
   grid-column: 1 / -1;

@@ -58,6 +58,13 @@ export const menu = defineType({
       description: "Empty: ongoing. It goes from the website the day after.",
     }),
     defineField({
+      name: "enabled",
+      title: "Show on website",
+      type: "boolean",
+      initialValue: true,
+      description: "Off stays in Draft: hidden from gwenda.co.uk until turned on in ops.",
+    }),
+    defineField({
       name: "days",
       title: "Days",
       type: "array",

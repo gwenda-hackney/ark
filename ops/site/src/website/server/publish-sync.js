@@ -45,7 +45,7 @@ export const MUTATIONS_PER_REQUEST = 50;
 
 const SECTION_FIELDS = `_id, title, subtitle, orderRank, kind, "parent": parent._ref, "popupSeries": popupSeries._ref, "menu": menu._ref`;
 
-const MENU_FIELDS = `_id, name, kind, startsOn, endsOn, days, orderRank, "popupSeries": popupSeries._ref, "slug": slug.current`;
+const MENU_FIELDS = `_id, name, kind, startsOn, endsOn, days, enabled, orderRank, "popupSeries": popupSeries._ref, "slug": slug.current`;
 
 /** The whole menu as the preview has it: few documents, small fields, one query. */
 const PREVIEW_MENU_QUERY = `{
@@ -261,6 +261,7 @@ function ensureSanityMenus(writes, preview, menus, sections, popupDocs = new Map
       startsOn: cleanMenuDate(record.startsOn) || null,
       endsOn: cleanMenuDate(record.endsOn) || null,
       days: days ? days.split(",") : null,
+      enabled: record.enabled === false ? false : null,
       popupSeries: (record.popupSeriesId != null && popupDocs.get(String(record.popupSeriesId))) || null,
       orderRank: orderRankFromOrder(record.order, "section"),
     };

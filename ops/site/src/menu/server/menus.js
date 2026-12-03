@@ -128,6 +128,7 @@ export function mapMenu(record, { today = londonToday(), popupNames = new Map(),
     popupSeriesId,
     popupName: (popupSeriesId && popupNames.get(popupSeriesId)) || "",
     orderRank: record.order ?? 0,
+    enabled: record.enabled !== false,
     status,
     statusLabel: MENU_STATUS_LABELS[status],
     datesLabel: menuDatesLabel(record),
@@ -220,6 +221,7 @@ async function menuFieldsFrom(env, input, current = {}) {
     startsOn,
     endsOn,
     days: has("days") ? cleanMenuDays(input.days) : cleanMenuDays(current.days),
+    enabled: has("enabled") ? Boolean(input.enabled) : current.enabled !== false,
     popupSeriesId,
   };
 }
@@ -319,6 +321,7 @@ export async function copyMenu(env, id) {
     startsOn: "",
     endsOn: "",
     days: cleanMenuDays(current.days),
+    enabled: current.enabled !== false,
     popupSeriesId: current.popupSeriesId ?? null,
     order: after + 1,
   };
