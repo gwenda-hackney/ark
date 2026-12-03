@@ -29,7 +29,11 @@ import {
   weekLabel,
 } from "../../lib/night-cards.js";
 import { dayLabel, dayName } from "../../lib/day-label.js";
-import { popupMenuLinks } from "../../lib/menus.js";
+import {
+  popupMenuForDate,
+  popupMenuLinks,
+  popupSeriesMenus,
+} from "../../lib/menus.js";
 import { popupKitchens } from "../../lib/popup-kitchen.js";
 import { promotionDeals } from "../../lib/promotions.js";
 import { comingUpLater, whatsOnDays } from "../../lib/whats-on-days.js";
@@ -85,6 +89,7 @@ const deals = new Map(
     },
   ]),
 );
+const seriesMenus = popupSeriesMenus(menu, { series, occurrences }, today);
 const kitchens = new Map(
   popupKitchens(
     series,
@@ -181,8 +186,24 @@ function standCard(
     stand.night.seriesId,
   );
   if (!card) return null;
+  let links = card.links;
+  if (stand.kind === "popup") {
+    const menusForSeries = seriesMenus.get(stand.night.seriesId) || [];
+    const dayMenu = menusForSeries.length
+      ? popupMenuForDate(menusForSeries, stand.night.date)
+      : null;
+    if (dayMenu) {
+      const label =
+        menusForSeries.length > 1 ? `See ${dayMenu.name} →` : "See the menu →";
+      links = [
+        { href: dayMenu.href, text: label, external: false },
+        ...card.links.slice(1),
+      ];
+    }
+  }
   return {
     ...card,
+    links,
     kind: stand.kind,
     href:
       stand.kind === "popup" && stand.night.date

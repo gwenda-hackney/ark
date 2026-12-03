@@ -14,6 +14,7 @@ const pickle: Menu = {
 	popupSeriesId: "41",
 	popupName: "Chez Pickle",
 	orderRank: 2,
+	enabled: true,
 	status: "on",
 	statusLabel: "On now",
 	datesLabel: "12–28 Nov",
@@ -24,13 +25,13 @@ const pickle: Menu = {
 
 describe("a menu's form", () => {
 	it("starts a new menu as drinks, ongoing, every day", () => {
-		assert.deepEqual(blankMenu(), { name: "", kind: "bar", startsOn: "", endsOn: "", days: [], popupSeriesId: "" });
+		assert.deepEqual(blankMenu(), { name: "", kind: "bar", startsOn: "", endsOn: "", days: [], enabled: true, popupSeriesId: "" });
 	});
 
 	it("starts a pop-up's menu from its name, nights and cooking days", () => {
 		assert.deepEqual(
 			popupDraft({ id: "41", name: "Chez Pickle", startsOn: "2026-11-12", endsOn: "", days: ["sat", "wed"] }),
-			{ name: "Chez Pickle", kind: "kitchen", startsOn: "2026-11-12", endsOn: "", days: ["wed", "sat"], popupSeriesId: "41" },
+			{ name: "Chez Pickle", kind: "kitchen", startsOn: "2026-11-12", endsOn: "", days: ["wed", "sat"], enabled: true, popupSeriesId: "41" },
 		);
 	});
 
@@ -40,6 +41,7 @@ describe("a menu's form", () => {
 		assert.ok(sameMenu(draft, { ...draft, name: " Chez Pickle " }));
 		assert.ok(!sameMenu(draft, { ...draft, days: ["sat"] }));
 		assert.ok(!sameMenu(draft, { ...draft, endsOn: "" }));
+		assert.ok(!sameMenu(draft, { ...draft, enabled: false }));
 	});
 
 	it("sends no pop-up kitchen for drinks", () => {

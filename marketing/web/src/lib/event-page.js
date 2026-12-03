@@ -38,6 +38,7 @@ import { bookingUrlFor } from "../config/booking";
 import { recordSvg } from "./chart-record.js";
 import { SafeHtml, attrs, html, renderGallery } from "./event-card.js";
 import { daysAway } from "./london-day.js";
+import { popupMenuForDate } from "./menus.js";
 import { nightDay, nightRuns, runDay } from "./night-cards.js";
 import { popupWhen } from "./popup-kitchen.js";
 import { daysLabel } from "./promotions.js";
@@ -79,9 +80,20 @@ function shortDate(dateIso) {
 /** A label as the built shell hands it over, back to plain words. */
 function partText(value) {
   return text(value)
+    .replace(/&#34;|&quot;/g, '"')
     .replace(/&#39;|&#x27;|&apos;/g, "'")
-    .replace(/&quot;/g, '"')
     .replace(/&amp;/g, "&");
+}
+
+function readPopupMenus(parts, seriesId) {
+  const raw = parts?.get?.(`menus:${seriesId}`);
+  if (!raw) return [];
+  try {
+    const list = JSON.parse(partText(raw));
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -327,6 +339,14 @@ export function eventPageModel(
   const external = form ? null : eventPageLink(link);
   const page = severalDays ? null : external;
 
+  const seriesMenus =
+    kind === "popup" ? readPopupMenus(parts, text(detail.seriesId)) : [];
+  const leadMenu =
+    kind === "popup" && seriesMenus.length
+      ? (next?.date ? popupMenuForDate(seriesMenus, next.date) : null) ||
+        seriesMenus[0]
+      : null;
+
   const words = severalDays
     ? text(detail.fullDescription || detail.description)
     : text(
@@ -370,8 +390,14 @@ export function eventPageModel(
         : null,
       kind === "popup"
         ? {
-            href: parts.get(`menu:${text(detail.seriesId)}`) || "/kitchen",
-            label: "See the menu",
+            href:
+              leadMenu?.href ||
+              parts.get(`menu:${text(detail.seriesId)}`) ||
+              "/kitchen",
+            label:
+              seriesMenus.length > 1 && leadMenu?.name
+                ? `See ${leadMenu.name}`
+                : "See the menu",
             button: true,
           }
         : null,
@@ -444,6 +470,10 @@ export function eventPageModel(
           form || row.displaced
             ? null
             : bookModel(row, today, bookWords, campaign);
+        const rowMenu =
+          kind === "popup" && seriesMenus.length > 1 && !row.displaced
+            ? popupMenuForDate(seriesMenus, text(row.date))
+            : null;
         return {
           date: text(row.date),
           day: shortDate(row.date),
@@ -455,6 +485,7 @@ export function eventPageModel(
           when: rowSpan && rowSpan !== nextSpan ? rowSpan : "",
           guest: row.isSpecialEdition ? text(row.artist) : "",
           note: text(row.note),
+          menu: rowMenu ? { name: rowMenu.name, href: rowMenu.href } : null,
           book: book ? { href: book.href, label: book.label } : null,
           instead:
             row.displaced && row.href
@@ -471,6 +502,16 @@ export function eventPageModel(
     wide: Boolean(picture && picture.shape > 1.15),
     lead,
     days: dayBlocks,
+    menus:
+      seriesMenus.length > 1
+        ? seriesMenus.map((entry) => ({
+            name: entry.name,
+            href: entry.href,
+            when: [entry.bounded ? entry.datesLabel : "", entry.daysLabel]
+              .filter(Boolean)
+              .join(" · "),
+          }))
+        : [],
     moreDates,
     pending: Boolean(detail.datesPending),
     gallery: detail.gallery || [],
@@ -692,7 +733,7 @@ function moreDatesHtml(rows) {
                     >`
                   : html`<time datetime="${row.date}">${row.day}</time>`
               }${
-                row.when || row.guest || row.note
+                row.when || row.guest || row.note || row.menu
                   ? html`<span class="ch-event-date-meta"
                       >${
                         row.when
@@ -710,6 +751,14 @@ function moreDatesHtml(rows) {
                         row.note
                           ? html`<span class="ch-event-date-note"
                               >${row.note}</span
+                            >`
+                          : ""
+                      }${
+                        row.menu
+                          ? html`<a
+                              class="ch-event-date-menu"
+                              href="${row.menu.href}"
+                              >${row.menu.name}</a
                             >`
                           : ""
                       }</span
@@ -732,6 +781,25 @@ function moreDatesHtml(rows) {
   </section>`;
 }
 
+function menusHtml(menus) {
+  if (!menus?.length) return "";
+  return html`<section class="ch-event-section">
+    <h2 class="ch-poster">Menus</h2>
+    <ul class="ch-event-menus">
+      ${menus.map(
+        (menu) =>
+          html`<li class="ch-event-menu">
+            <a class="ch-event-menu-name" href="${menu.href}">${menu.name}</a>${
+              menu.when
+                ? html`<span class="ch-event-menu-when">${menu.when}</span>`
+                : ""
+            }
+          </li>`,
+      )}
+    </ul>
+  </section>`;
+}
+
 /**
  * The gallery's heading, in the page's own words: food for a pop-up kitchen,
  * drinks for a deal, the nights themselves for an event.
@@ -749,9 +817,9 @@ export const GALLERY_HEADINGS = {
 export function renderEventPage(model, { pending = "" } = {}) {
   const gallery = renderGallery(model.gallery, { title: model.title });
   return String(
-    html`${leadHtml(model)}${model.pending ? raw(pending) : ""}${daysHtml(
-      model.days,
-    )}${moreDatesHtml(model.moreDates)}${
+    html`${leadHtml(model)}${model.pending ? raw(pending) : ""}${menusHtml(
+      model.menus,
+    )}${daysHtml(model.days)}${moreDatesHtml(model.moreDates)}${
       gallery
         ? html`<section class="ch-event-section ch-photos">
             <h2 class="ch-poster">

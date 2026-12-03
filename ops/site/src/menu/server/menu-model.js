@@ -61,6 +61,7 @@ export const MENU_COLLECTIONS = {
     startsOn: "text",
     endsOn: "text",
     days: "text",
+    enabled: { kind: "bool", default: true },
     popupSeriesId: "number",
     order: "number",
   },

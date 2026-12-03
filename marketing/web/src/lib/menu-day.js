@@ -23,6 +23,7 @@ export const MENU_DAY_QUERY = `{
     startsOn,
     endsOn,
     days,
+    enabled,
     "popupSeriesId": coalesce(popupSeries->slug.current, popupSeries._ref)
   },
   "chapters": *[_type == "menuSection" && !defined(parent)] | order(orderRank asc) {
@@ -68,6 +69,7 @@ export function menuDayData(result) {
         startsOn: doc.startsOn || "",
         endsOn: doc.endsOn || "",
         days: days.length === WEEK.length ? [] : days,
+        ...(doc.enabled === false ? { enabled: false } : {}),
         ...(doc.popupSeriesId
           ? { popupSeriesId: slug(doc.popupSeriesId) }
           : {}),

@@ -156,6 +156,7 @@ export const MENUS_QUERY = `*[_type == "menu"] | order(orderRank asc) {
   startsOn,
   endsOn,
   days,
+  enabled,
   "popupSeriesId": coalesce(popupSeries->slug.current, popupSeries._ref)
 }`;
 

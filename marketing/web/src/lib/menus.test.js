@@ -7,7 +7,9 @@ import {
   menuDayKey,
   menuRunsOn,
   menuShelf,
+  popupMenuForDate,
   popupMenuLinks,
+  popupSeriesMenus,
   weekdayOf,
 } from "./menus.js";
 
@@ -361,5 +363,90 @@ describe("menuDayKey", () => {
     expect(key(TUE)).not.toBe(key(THU));
     // Thursday and Friday: Chez Pickle cooks both, the board reads the same
     expect(key(THU)).toBe(key("2026-11-27"));
+  });
+});
+
+describe("draft and date-bounded pop-up menus", () => {
+  const datedSetup = (xmasEnabled) => {
+    const catalog = {
+      series: [popup("chez-pickle", "Chez Pickle")],
+      occurrences: [
+        { seriesId: "chez-pickle", date: "2026-12-10" },
+        { seriesId: "chez-pickle", date: "2026-12-17" },
+        { seriesId: "chez-pickle", date: "2026-12-18" },
+        { seriesId: "chez-pickle", date: "2026-12-19" },
+        { seriesId: "chez-pickle", date: "2026-12-20" },
+      ],
+    };
+    const menu = {
+      menus: [
+        menuInfo("chez-pickle", "Chez Pickle", "kitchen", {
+          startsOn: "2026-11-12",
+          days: ["wed", "thu", "fri", "sat", "sun"],
+          popupSeriesId: "chez-pickle",
+        }),
+        {
+          ...menuInfo(
+            "chez-pickle-christmas-menu",
+            "Christmas Menu",
+            "kitchen",
+            {
+              startsOn: "2026-12-17",
+              endsOn: "2026-12-19",
+              days: ["thu", "fri", "sat"],
+              popupSeriesId: "chez-pickle",
+            },
+          ),
+          enabled: xmasEnabled,
+        },
+      ],
+      sections: [
+        chapter("burgers", "chez-pickle", "kitchen", {
+          popupSeriesId: "chez-pickle",
+        }),
+        chapter("xmas-burgers", "chez-pickle-christmas-menu", "kitchen", {
+          popupSeriesId: "chez-pickle",
+        }),
+      ],
+    };
+    return { menu, catalog };
+  };
+
+  it("hides Draft menus completely, including their chapters", () => {
+    const { menu, catalog } = datedSetup(false);
+    const shelf = menuShelf("kitchen", menu, catalog, "2026-12-17");
+    expect(shelf.menus.map((m) => m.id)).toEqual(["chez-pickle"]);
+    expect(
+      popupSeriesMenus(menu, catalog, "2026-12-10")
+        .get("chez-pickle")
+        ?.map((m) => m.name),
+    ).toEqual(["Chez Pickle"]);
+  });
+
+  it("shows turned-on future menus with dates, and prefers bounded dates over ongoing menus", () => {
+    const { menu, catalog } = datedSetup(true);
+    const shelf = menuShelf("kitchen", menu, catalog, "2026-12-10");
+    expect(shelf.menus.map((m) => [m.id, m.dates, m.days])).toEqual([
+      ["chez-pickle", "", "Wed–Sun"],
+      ["chez-pickle-christmas-menu", "17–19 Dec", "Thu–Sat"],
+    ]);
+
+    const seriesList =
+      popupSeriesMenus(menu, catalog, "2026-12-10").get("chez-pickle") || [];
+    expect(popupMenuForDate(seriesList, "2026-12-10")?.id).toBe("chez-pickle");
+    expect(popupMenuForDate(seriesList, "2026-12-17")?.id).toBe(
+      "chez-pickle-christmas-menu",
+    );
+    expect(popupMenuForDate(seriesList, "2026-12-20")?.id).toBe("chez-pickle");
+
+    // On 17 Dec, the Food board and popup link switch to Christmas Menu cleanly.
+    const onXmas = boardPick(
+      menuShelf("kitchen", menu, catalog, "2026-12-17"),
+      "2026-12-17",
+    );
+    expect(onXmas?.menu?.id).toBe("chez-pickle-christmas-menu");
+    expect(popupMenuLinks(menu, catalog, "2026-12-17").get("chez-pickle")).toBe(
+      "/kitchen#chez-pickle-christmas-menu",
+    );
   });
 });

@@ -166,6 +166,7 @@ type SanityMenu = {
   startsOn?: string | null;
   endsOn?: string | null;
   days?: string[] | null;
+  enabled?: boolean | null;
   popupSeriesId?: string | null;
 };
 
@@ -188,6 +189,7 @@ export function mapMenuInfo(doc: SanityMenu): MenuInfo | null {
     startsOn: doc.startsOn?.trim() || "",
     endsOn: doc.endsOn?.trim() || "",
     days: days.length === WEEKDAYS.length ? [] : days,
+    ...(doc.enabled === false ? { enabled: false } : {}),
     ...(popupSeriesId ? { popupSeriesId } : {}),
   };
 }

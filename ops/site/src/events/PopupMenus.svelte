@@ -13,7 +13,7 @@
 
 	let { eventId }: { eventId: string } = $props();
 
-	const TONES = { on: "success", coming: "info", ended: "neutral" } as const;
+	const TONES = { on: "success", coming: "info", ended: "neutral", draft: "neutral" } as const;
 
 	let menus = $state<PopupMenu[]>([]);
 	let loading = $state(true);

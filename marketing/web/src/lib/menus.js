@@ -78,6 +78,48 @@ function dayMonth(dateIso) {
   return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
+/** Date range in a few words: "17–19 Dec", "28 Nov – 3 Dec", "from 17 Dec", "until 19 Dec". */
+export function menuDatesWords({ startsOn = "", endsOn = "" } = {}) {
+  if (startsOn && endsOn) {
+    if (startsOn === endsOn) return dayMonth(startsOn);
+    const a = utc(startsOn);
+    const b = utc(endsOn);
+    if (a.getUTCFullYear() === b.getUTCFullYear()) {
+      return a.getUTCMonth() === b.getUTCMonth()
+        ? `${a.getUTCDate()}–${b.getUTCDate()} ${MONTHS[a.getUTCMonth()]}`
+        : `${dayMonth(startsOn)} – ${dayMonth(endsOn)}`;
+    }
+    return `${dayMonth(startsOn)} ${a.getUTCFullYear()} – ${dayMonth(endsOn)} ${b.getUTCFullYear()}`;
+  }
+  if (startsOn) return `from ${dayMonth(startsOn)}`;
+  if (endsOn) return `until ${dayMonth(endsOn)}`;
+  return "";
+}
+
+/** More specific dates/days first so a dated menu beats an ongoing fallback on its days. */
+function compareMenuSpecificity(a, b) {
+  const rank = (info) =>
+    info?.startsOn && info?.endsOn
+      ? 3
+      : info?.endsOn
+        ? 2
+        : info?.startsOn
+          ? 1
+          : 0;
+  const diff = rank(b) - rank(a);
+  if (diff) return diff;
+  if (a?.startsOn && a?.endsOn && b?.startsOn && b?.endsOn) {
+    const spanA = utc(a.endsOn).getTime() - utc(a.startsOn).getTime();
+    const spanB = utc(b.endsOn).getTime() - utc(b.startsOn).getTime();
+    if (spanA !== spanB) return spanA - spanB;
+  }
+  const daysOf = (info) => {
+    const list = dayList(info?.days);
+    return list.length || 7;
+  };
+  return daysOf(a) - daysOf(b);
+}
+
 /** "Thu 12 Nov" */
 function shortDate(dateIso) {
   return `${SHORT[WEEK.indexOf(weekdayOf(dateIso))]} ${dayMonth(dateIso)}`;
@@ -221,6 +263,7 @@ export function menuShelf(kind, menu, catalog, today) {
   const shown = [];
   const coming = [];
   for (const info of all) {
+    if (info.enabled === false) continue;
     if (!info.chapters.some(hasItems)) continue;
     if (info.endsOn && info.endsOn < today) continue;
     if (info.popupSeriesId) {
@@ -296,12 +339,17 @@ export function menuShelf(kind, menu, catalog, today) {
 
   const view = (info, kitchen) => {
     const days = daysWords(info.days);
+    const datesLabel = menuDatesWords(info);
+    const dates =
+      info.endsOn || (info.startsOn && info.startsOn > today) ? datesLabel : "";
     const at = where(info) || where(info.chapters.find(hasItems));
     return {
       id: info.id,
       name: info.name,
       kind: info.kind,
       days,
+      dates,
+      datesLabel,
       label: `${info.name} · ${days}`,
       /** Its own link (none for a menu made up before ops sent menus). */
       anchor: info.legacy ? "" : where(info).anchor,
@@ -427,18 +475,30 @@ export function boardCards(shelf, today) {
     )
     .map(({ kitchen, day: next }) => {
       const day = next || today;
-      const menuDays = kitchen.menus.map((menu) => ({
+      const menuDays = kitchen.menus.map((menu, index) => ({
         menu,
+        index,
         day: firstDay(
           day,
           (date) => menuRunsOn(menu.info, date) && kitchen.cooks(date),
         ),
       }));
       const chosen =
-        menuDays.find((entry) => entry.day === day) ||
-        [...menuDays]
+        menuDays
+          .filter((entry) => entry.day === day)
+          .sort(
+            (a, b) =>
+              compareMenuSpecificity(a.menu.info, b.menu.info) ||
+              a.index - b.index,
+          )[0] ||
+        menuDays
           .filter((entry) => entry.day)
-          .sort((a, b) => a.day.localeCompare(b.day))[0] ||
+          .sort(
+            (a, b) =>
+              a.day.localeCompare(b.day) ||
+              compareMenuSpecificity(a.menu.info, b.menu.info) ||
+              a.index - b.index,
+          )[0] ||
         menuDays[0] ||
         null;
       const when = !next
@@ -477,11 +537,61 @@ export function boardCards(shelf, today) {
  */
 export function popupMenuLinks(menu, catalog, today) {
   const shelf = menuShelf("kitchen", menu, catalog, today);
+  const byCard = new Map(
+    boardCards(shelf, today)
+      .filter((card) => card.popup && card.menu?.href)
+      .map((card) => [card.popup.id, card.menu.href]),
+  );
   return new Map(
     shelf.kitchens
       .filter((kitchen) => kitchen.popup)
-      .map((kitchen) => [kitchen.popup.id, kitchen.href]),
+      .map((kitchen) => [
+        kitchen.popup.id,
+        byCard.get(kitchen.popup.id) || kitchen.href,
+      ]),
   );
+}
+
+/**
+ * Every enabled, non-ended menu a pop-up kitchen has on /kitchen, keyed by
+ * seriesId, with its dates, days and anchor link, for the pop-up's page and
+ * per-date links on What's on.
+ */
+export function popupSeriesMenus(menu, catalog, today) {
+  const shelf = menuShelf("kitchen", menu, catalog, today);
+  return new Map(
+    shelf.kitchens
+      .filter((kitchen) => kitchen.popup && kitchen.menus.length)
+      .map((kitchen) => [
+        kitchen.popup.id,
+        kitchen.menus.map((view) => ({
+          id: view.id,
+          name: view.name,
+          href: view.href,
+          startsOn: view.info.startsOn || "",
+          endsOn: view.info.endsOn || "",
+          days: [...(view.info.days || [])],
+          datesLabel: view.datesLabel || "",
+          daysLabel: view.days,
+          bounded: Boolean(
+            view.info.endsOn ||
+            (view.info.startsOn && view.info.startsOn > today),
+          ),
+        })),
+      ]),
+  );
+}
+
+/** Which of a pop-up's menus runs on `dateIso`: most specific first, or null. */
+export function popupMenuForDate(menus, dateIso) {
+  if (!Array.isArray(menus) || !menus.length || !dateIso) return null;
+  const matching = menus
+    .map((entry, index) => ({ entry, index }))
+    .filter(({ entry }) => menuRunsOn(entry, dateIso))
+    .sort(
+      (a, b) => compareMenuSpecificity(a.entry, b.entry) || a.index - b.index,
+    );
+  return matching[0]?.entry || null;
 }
 
 /**

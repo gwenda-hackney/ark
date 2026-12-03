@@ -109,4 +109,59 @@ describe("the menus of the day, for ops' scheduler", () => {
       ["eggs", "brunch", true],
     ]);
   });
+
+  it("excludes draft menus until enabled, then changes the day key", async () => {
+    const withDraft = [
+      ...DOCS,
+      {
+        _id: "menu-xmas",
+        _type: "menu",
+        slug: { current: "xmas" },
+        name: "Christmas Menu",
+        kind: "kitchen",
+        startsOn: "2026-11-26",
+        endsOn: "2026-11-28",
+        days: ["thu", "fri"],
+        enabled: false,
+        popupSeries: ref("series-chez-pickle"),
+        orderRank: "0|i00000003s:",
+      },
+      {
+        _id: "s-xmas",
+        _type: "menuSection",
+        slug: { current: "xmas-burgers" },
+        kind: "kitchen",
+        menu: ref("menu-xmas", { _weak: true }),
+      },
+      {
+        _id: "i-xmas",
+        _type: "menuItem",
+        name: "Cheek",
+        section: ref("s-xmas"),
+      },
+    ];
+    const draftResult = await (
+      await evaluate(parse(MENU_DAY_QUERY), {
+        dataset: withDraft,
+        params: { from: "2026-11-26" },
+      })
+    ).get();
+    const baseline = await run("2026-11-26");
+    expect(menuDayKeyFrom(draftResult, "2026-11-26")).toBe(
+      menuDayKeyFrom(baseline, "2026-11-26"),
+    );
+
+    const enabledDocs = withDraft.map((doc) =>
+      doc._id === "menu-xmas" ? { ...doc, enabled: true } : doc,
+    );
+    const liveResult = await (
+      await evaluate(parse(MENU_DAY_QUERY), {
+        dataset: enabledDocs,
+        params: { from: "2026-11-26" },
+      })
+    ).get();
+    expect(menuDayKeyFrom(liveResult, "2026-11-26")).not.toBe(
+      menuDayKeyFrom(baseline, "2026-11-26"),
+    );
+  });
 });
