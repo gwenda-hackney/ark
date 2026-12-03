@@ -74,10 +74,17 @@ describe("2026-12-03-event-booking-campaign", () => {
       category: "popup",
       bookingCampaign: "custompinsa",
     });
+    const draft = await seedLegacySeries(db, { name: "Gwenda Selects", category: "event" });
+    // Simulate a legacy repeating draft with no First night (`starts_on = NULL`) and never published.
+    await db
+      .prepare("UPDATE events SET starts_on = NULL, booking_campaign = NULL WHERE id = ?")
+      .bind(Number(draft.id))
+      .run();
+    await db.prepare("DELETE FROM event_dates WHERE event_id = ?").bind(Number(draft.id)).run();
     const deal = await seedLegacySeries(db, { name: "Cocktail Hour", category: "promotion" });
     const trashed = await seedLegacySeries(db, { name: "Old Night", category: "event" });
     await setEventDeletedAt(opsEnv(db), trashed.id, TODAY);
-    return { chez, jazz, custom, deal, trashed };
+    return { chez, jazz, custom, draft, deal, trashed };
   }
 
   async function run(db, { dryRun = false } = {}) {
@@ -105,6 +112,7 @@ describe("2026-12-03-event-booking-campaign", () => {
       "chez-pickle": { status: "updated", campaign: "chezpickle", published: false },
       "jazz-night": { status: "updated", campaign: "jazznight", published: false },
       "pinsa-a-roma": { status: "there", campaign: "custompinsa", published: false },
+      "gwenda-selects": { status: "updated", campaign: "gwendaselects", published: false },
       "cocktail-hour": { status: "promotion", published: false },
       "old-night": { status: "deleted", published: false },
     });
@@ -114,7 +122,7 @@ describe("2026-12-03-event-booking-campaign", () => {
 
   it("backfills empty campaigns in ops and Sanity, keeps custom ones, and is idempotent", async () => {
     const db = createTestD1("ops");
-    const { chez, jazz, custom, deal } = await seedAll(db);
+    const { chez, jazz, custom, draft, deal } = await seedAll(db);
     // Bring custom series snapshots clean via normal save so we check custom isn't overwritten.
     await updateEvent(opsEnv(db), custom.id, { bookingCampaign: "custompinsa" });
     await untilReady(opsEnv(db), custom.id);
@@ -124,6 +132,7 @@ describe("2026-12-03-event-booking-campaign", () => {
       "chez-pickle": { status: "updated", campaign: "chezpickle", published: true },
       "jazz-night": { status: "updated", campaign: "jazznight", published: true },
       "pinsa-a-roma": { status: "there", campaign: "custompinsa", published: false },
+      "gwenda-selects": { status: "updated", campaign: "gwendaselects", published: false },
       "cocktail-hour": { status: "promotion", published: false },
       "old-night": { status: "deleted", published: false },
     });
@@ -135,6 +144,7 @@ describe("2026-12-03-event-booking-campaign", () => {
     assert.equal(publishedSeries("jazz-night").bookingCampaign, "jazznight");
     assert.equal((await getEvent(env, custom.id)).bookingCampaign, "custompinsa");
     assert.equal(publishedSeries("pinsa-a-roma").bookingCampaign, "custompinsa");
+    assert.equal((await getEvent(env, draft.id)).bookingCampaign, "gwendaselects");
     assert.equal((await getEvent(env, deal.id)).bookingCampaign, "");
     assert.equal("bookingCampaign" in publishedSeries("cocktail-hour"), false);
 
@@ -144,6 +154,7 @@ describe("2026-12-03-event-booking-campaign", () => {
       "chez-pickle": { status: "there", campaign: "chezpickle", published: false },
       "jazz-night": { status: "there", campaign: "jazznight", published: false },
       "pinsa-a-roma": { status: "there", campaign: "custompinsa", published: false },
+      "gwenda-selects": { status: "there", campaign: "gwendaselects", published: false },
       "cocktail-hour": { status: "promotion", published: false },
       "old-night": { status: "deleted", published: false },
     });
