@@ -1189,6 +1189,16 @@ describe("events: a pop-up kitchen's logo and Instagram (#296)", () => {
     assert.equal(liveSeries().pageUrl, "https://www.instagram.com/chezpickle/");
   });
 
+  it("defaults its OpenTable campaign from the slug and publishes edits to the website", async () => {
+    assert.equal((await ops.open(kitchen)).bookingCampaign, "chezpickle");
+    assert.equal(liveSeries().bookingCampaign, "chezpickle");
+    await ops.edit(kitchen, { bookingCampaign: "winter-pickle" });
+    await ops.waitUntilReady(kitchen);
+    await ops.updateWebsite(kitchen);
+    assert.equal((await ops.open(kitchen)).bookingCampaign, "winterpickle");
+    assert.equal(liveSeries().bookingCampaign, "winterpickle");
+  });
+
   it("adding a logo: straight to Sanity, shown in ops, live on Update website", async () => {
     const res = await ops.uploadLogo(kitchen);
     assert.equal(res.status, 200, JSON.stringify(res.data));

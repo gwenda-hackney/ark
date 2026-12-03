@@ -8,7 +8,7 @@
  *   endTime, nightSchedule[], repeatEvery, repeatUnit, weekdays[], monthDay,
  *   endsOn, skippedDates[], extraDates[], slug, formerSlugs[], deletedAt,
  *   takingApplications, replacesSeries, driveFolderId, mainImage, heroCrops,
- *   gallery, category, logo, accentColor }
+ *   gallery, category, logo, accentColor, bookingCampaign }
  *
  * accentColor: a pop-up kitchen's own colour (#319), "#0f4d32", or "" for
  * none. Like its logo, only a pop-up kitchen's goes on the website.
@@ -32,6 +32,7 @@
  * An image is { asset }: a Sanity image id (#183).
  */
 import { itemSlug } from "../../menu/item-key.js";
+import { normalizeBookingCampaign } from "../../../../../shared/booking-campaign.js";
 import { parseImageAssetId, sanityImageUrl } from "../../../../../shared/sanity-image.js";
 import {
   expandOccurrenceDates,
@@ -301,6 +302,15 @@ export function checkedCategory(value) {
   return raw;
 }
 
+/** An OpenTable campaign tag as a save sent it: letters and numbers only, or "" for default. */
+export function checkedBookingCampaign(value) {
+  const raw = text(value);
+  if (!raw) return "";
+  const normalized = normalizeBookingCampaign(raw);
+  if (!normalized) fail("OpenTable campaign must include letters or numbers.");
+  return normalized;
+}
+
 /**
  * A whole series from the editor, checked: the fields the repository saves.
  * `slug` is the series' web address; extraDates and replacesSeries only when given.
@@ -337,6 +347,7 @@ export function eventFieldsFromInput(input, { slug } = {}) {
     takingApplications: input.takingApplications === true,
     category: checkedCategory(input.category),
     accentColor: checkedAccentColor(input.accentColor),
+    bookingCampaign: checkedBookingCampaign(input.bookingCampaign),
     shortDescription: text(input.shortDescription),
     description: text(input.description),
     operationsNotes: text(input.operationsNotes),

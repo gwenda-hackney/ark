@@ -8,6 +8,7 @@
  * request, and one transaction.
  */
 import { storedAccentColor } from "../accent-color.js";
+import { normalizeBookingCampaign } from "../../../../../../shared/booking-campaign.js";
 import { batch } from "../../../../../../shared/d1.js";
 import { d1Table, exportTables, importTables } from "../../../../../../shared/d1-table.js";
 import {
@@ -65,6 +66,7 @@ const events = d1Table({
     gallery: "json",
     logoAsset: "text",
     accentColor: "text",
+    bookingCampaign: "text",
   },
   orderBy: "id",
 });
@@ -132,6 +134,7 @@ const EVENT_FIELDS = {
   heroCrops: parseHeroCrops,
   gallery: storedGallery,
   accentColor: storedAccentColor,
+  bookingCampaign: normalizeBookingCampaign,
 };
 
 /** Event fields → table fields. */
@@ -173,6 +176,7 @@ function eventFromRecord(record) {
     gallery: rest.gallery || [],
     logo: storedImage({ asset: logoAsset }),
     accentColor: rest.accentColor || "",
+    bookingCampaign: rest.bookingCampaign || "",
   };
 }
 

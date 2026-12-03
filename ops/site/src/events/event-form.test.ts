@@ -136,6 +136,20 @@ describe("EventForm: a series", () => {
 		assert.equal(form.body(event).slug, "Jazz Nights");
 	});
 
+	it("tracks and sends bookingCampaign for events and pop-ups, omitting for deals", () => {
+		const event = series({ slug: "chez-pickle", category: "popup", bookingCampaign: "chezpickle" });
+		const form = new EventForm();
+		form.fill(event);
+		assert.equal(form.bookingCampaign, "chezpickle");
+		assert.equal(form.isDirty(event), false);
+		form.bookingCampaign = "winterpickle";
+		assert.equal(form.isDirty(event), true);
+		assert.equal(form.body(event).bookingCampaign, "winterpickle");
+
+		form.category = "promotion";
+		assert.equal("bookingCampaign" in form.body(event), false);
+	});
+
 	it("lists upcoming nights from the rule as typed", () => {
 		const event = series({ skippedDates: ["2026-10-08"] });
 		const form = new EventForm();

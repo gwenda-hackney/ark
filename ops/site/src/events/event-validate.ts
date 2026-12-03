@@ -6,10 +6,12 @@
 import { numberError } from "../ui/number-input";
 import type { ErrorMap } from "../ui/form-errors.svelte";
 import { formatDateGB } from "../ui/date-input";
+import { normalizeBookingCampaign } from "../../../../shared/booking-campaign.js";
 import { unshownDescriptionLinks } from "./description-links";
 
 export type EventValidateForm = {
 	name: string;
+	bookingCampaign?: string;
 	description: string;
 	startsOn: string;
 	endsOn: string;
@@ -34,6 +36,7 @@ export const EVENT_FIELD_ORDER = [
 	"event-date",
 	"event-start-time",
 	"event-end-time",
+	"event-booking-campaign",
 	"event-description",
 	"event-unit",
 	"event-every",
@@ -68,6 +71,9 @@ export function validateEvent(form: EventValidateForm, ctx: EventValidateContext
 		return errors;
 	}
 	if (!form.name.trim()) errors["event-name"] = "Add a name.";
+	if (form.bookingCampaign?.trim() && !normalizeBookingCampaign(form.bookingCampaign)) {
+		errors["event-booking-campaign"] = "Use letters or numbers for the campaign tag.";
+	}
 	// The website needs one (publishEventPreview); a night uses its series'.
 	if (!hasText(form.description)) errors["event-description"] = "Add a description. The website needs one.";
 	else if (unshownDescriptionLinks(form.description).length) {

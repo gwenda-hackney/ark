@@ -26,6 +26,7 @@ import {
 } from "../../functions/_lib/form-paths.js";
 import { richParagraphHtml } from "../../functions/_lib/rich-text.js";
 import { SITE_DOMAIN } from "../../../../shared/site-location.js";
+import { bookingCampaignFor } from "../../../../shared/booking-campaign.js";
 import {
   IMAGE_LARGEST,
   imageSrcset,
@@ -90,14 +91,14 @@ function partText(value) {
  * the plain one.
  * @returns {{ href: string, label: string } | null}
  */
-function bookModel(night, today, words) {
+function bookModel(night, today, words, campaign = "") {
   const date = text(night?.date);
   if (!words || !date || date < today) return null;
   const away = daysAway(date, today);
   const day =
     away === 0 ? "tonight" : away === 1 ? "tomorrow" : shortDate(date);
   return {
-    href: bookingUrlFor({ date, time: night.startTime }),
+    href: bookingUrlFor({ date, time: night.startTime, campaign }),
     label: `${words} for ${day}`,
   };
 }
@@ -275,6 +276,13 @@ export function eventPageModel(
   const nextSpan = span(next || detail);
   /** The Book a table button's words, when bookings are on. */
   const bookWords = partText(parts.get("book"));
+  const campaign =
+    kind === "promotion"
+      ? ""
+      : bookingCampaignFor({
+          bookingCampaign: detail.bookingCampaign,
+          seriesId: detail.seriesId,
+        });
 
   const logo = kind === "popup" ? logoModel(detail.logo, title) : null;
   const picture = logo
@@ -377,7 +385,7 @@ export function eventPageModel(
     book:
       form || kind === "promotion" || severalDays
         ? null
-        : bookModel(next, today, bookWords),
+        : bookModel(next, today, bookWords, campaign),
   };
 
   const dayBlocks = severalDays
@@ -399,7 +407,7 @@ export function eventPageModel(
           description:
             own && own !== words ? eventDescriptionParagraphs(own) : [],
           link: link && !who?.href ? link : null,
-          book: bookModel(night, today, bookWords),
+          book: bookModel(night, today, bookWords, campaign),
           picture:
             photo && photo !== picture?.src
               ? pictureModel(photo, { alt: `${text(night.title)} flyer` })
@@ -433,7 +441,9 @@ export function eventPageModel(
       .map((row) => {
         const rowSpan = span(row);
         const book =
-          form || row.displaced ? null : bookModel(row, today, bookWords);
+          form || row.displaced
+            ? null
+            : bookModel(row, today, bookWords, campaign);
         return {
           date: text(row.date),
           day: shortDate(row.date),

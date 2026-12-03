@@ -101,6 +101,14 @@ export const eventSeries = defineType({
       readOnly: true,
     }),
     defineField({
+      name: "bookingCampaign",
+      title: "OpenTable campaign",
+      type: "string",
+      readOnly: true,
+      description:
+        "From ops: passed as &ot_campaign=... on OpenTable booking links for this series (lowercase letters and numbers).",
+    }),
+    defineField({
       name: "logo",
       title: "Logo",
       type: "image",

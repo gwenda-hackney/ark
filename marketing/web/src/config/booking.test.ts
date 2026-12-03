@@ -49,4 +49,27 @@ describe("booking a table for one night", () => {
     expect(bookingUrlFor({ date: "" })).toBe(bookingUrl);
     expect(bookingUrlFor({ date: "12 Nov", time: "19:00" })).toBe(bookingUrl);
   });
+
+  it("adds ot_campaign when given, keeping dateTime and restaurant params intact", () => {
+    expect(
+      bookingUrlFor({
+        date: "2026-11-12",
+        time: "19:00",
+        campaign: "chez-pickle",
+      }),
+    ).toBe(`${bookingUrl}&dateTime=2026-11-12T19:00&ot_campaign=chezpickle`);
+    expect(bookingUrlFor({ campaign: "Chez Pickle" })).toBe(
+      `${bookingUrl}&ot_campaign=chezpickle`,
+    );
+    const url = new URL(
+      bookingUrlFor({
+        date: "2026-11-12",
+        time: "19:00",
+        campaign: "chezpickle",
+      }),
+    );
+    expect(url.searchParams.get("ot_campaign")).toBe("chezpickle");
+    expect(url.searchParams.get("dateTime")).toBe("2026-11-12T19:00");
+    expect(url.searchParams.get("ot_source")).toBe("Restaurant website");
+  });
 });
