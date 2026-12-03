@@ -88,6 +88,7 @@ export function fieldSnapshot(row: {
 	artist?: string;
 	offer?: string;
 	pageUrl?: string;
+	bookingCampaign?: string;
 	shortDescription?: string;
 	description?: string;
 	nightSchedule?: OpsNightScheduleSlot[];
@@ -110,6 +111,7 @@ export function fieldSnapshot(row: {
 		artist: String(row.artist || "").trim(),
 		offer: String(row.offer || "").trim(),
 		pageUrl: String(row.pageUrl || "").trim(),
+		bookingCampaign: String(row.bookingCampaign || "").trim(),
 		shortDescription: String(row.shortDescription || "").trim(),
 		description: String(row.description || "").trim(),
 		nightSchedule: (row.nightSchedule || [])
@@ -188,6 +190,8 @@ export class EventForm {
 	pageUrl = $state("");
 	/** The series' page address: /whats-on/<webAddress>. */
 	webAddress = $state("");
+	/** OpenTable tracking campaign (`ot_campaign`), or "" to default from slug. */
+	bookingCampaign = $state("");
 	shortDescription = $state("");
 	description = $state("");
 	nightSchedule = $state<OpsNightScheduleSlot[]>([]);
@@ -253,6 +257,7 @@ export class EventForm {
 		this.offer = occurrence?.overrides.offer || event.offer || "";
 		this.pageUrl = occurrence?.overrides.pageUrl || event.pageUrl || "";
 		this.webAddress = event.slug || "";
+		this.bookingCampaign = event.bookingCampaign || "";
 		const onceNight =
 			event.repeatUnit === "once"
 				? event.dates.find((row) => row.overrides?.description || row.overrides?.shortDescription) ||
@@ -312,6 +317,7 @@ export class EventForm {
 		this.offer = "";
 		this.pageUrl = "";
 		this.webAddress = "";
+		this.bookingCampaign = "";
 		this.shortDescription = "";
 		this.description = "";
 		this.nightSchedule = [];
@@ -420,6 +426,7 @@ export class EventForm {
 			artist: this.artist,
 			offer: this.offer,
 			pageUrl: this.pageUrl,
+			bookingCampaign: this.bookingCampaign,
 			shortDescription: this.shortDescription,
 			description: this.description,
 			nightSchedule: this.nightSchedule,
@@ -481,6 +488,9 @@ export class EventForm {
 			...(this.repeatUnit === "once" ? {} : { takingApplications: this.takingApplications }),
 			category: categoryOf({ category: this.category }),
 			...(this.webAddressChanged(current) ? { slug: this.webAddress.trim() } : {}),
+			...(categoryOf({ category: this.category }) === "promotion"
+				? {}
+				: { bookingCampaign: this.bookingCampaign.trim() }),
 			heroCrops: this.heroCrops || null,
 		};
 	}

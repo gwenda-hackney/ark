@@ -2,6 +2,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { normalizePageUrl } from "./event-store.js";
 import { checkedAccentColor } from "./accent-color.js";
+import { checkedBookingCampaign } from "./event-model.js";
 import {
   occurrenceHash,
   plainToEventDescription,
@@ -15,6 +16,7 @@ import {
   sanitySeriesDocument,
   occurrencePayload,
   publishedAccentColor,
+  publishedBookingCampaign,
   publishedLogo,
   stableHeroFraming,
   stableImageRef,
@@ -611,4 +613,21 @@ test("a series taking applications says so on its Sanity document and in its cha
   const on = JSON.stringify(occurrencePayload({ ...event, takingApplications: true }, "2026-10-07"));
   assert.notEqual(off, on);
   assert.ok(!off.includes("TakingApplications"));
+});
+
+test("an OpenTable campaign tag goes on series docs for events and pop-ups, never promotions", () => {
+  const base = { slug: "chez-pickle", title: "Chez Pickle", description: "Burgers.", schedule: "repeating", nightSchedule: [] };
+  assert.equal(sanitySeriesDocument({ ...base, category: "popup", bookingCampaign: "chez-pickle" }).bookingCampaign, "chezpickle");
+  assert.equal(sanitySeriesDocument({ ...base, bookingCampaign: "Chez Pickle 2" }).bookingCampaign, "chezpickle2");
+  assert.equal("bookingCampaign" in sanitySeriesDocument({ ...base, category: "popup" }), false);
+  assert.equal("bookingCampaign" in sanitySeriesDocument({ ...base, category: "promotion", bookingCampaign: "happyhour" }), false);
+  assert.equal(publishedBookingCampaign({ category: "popup", bookingCampaign: "chezpickle" }), "chezpickle");
+  assert.equal(publishedBookingCampaign({ category: "promotion", bookingCampaign: "happyhour" }), "");
+  const event = { slug: "chez-pickle", name: "Chez Pickle", category: "popup", nightSchedule: [] };
+  const plain = JSON.stringify(occurrencePayload(event, "2026-11-11"));
+  assert.ok(!plain.includes("seriesBookingCampaign"));
+  assert.equal(occurrencePayload({ ...event, bookingCampaign: "chezpickle" }, "2026-11-11").seriesBookingCampaign, "chezpickle");
+  assert.equal(checkedBookingCampaign("  Chez-Pickle! "), "chezpickle");
+  assert.equal(checkedBookingCampaign(""), "");
+  assert.throws(() => checkedBookingCampaign("---"), { status: 400, message: /letters or numbers/ });
 });

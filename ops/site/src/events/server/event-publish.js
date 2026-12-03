@@ -300,6 +300,7 @@ export async function publishEventPreview(
       pageUrl: event.pageUrl,
       logo: publishedLogo(event),
       accentColor: event.accentColor,
+      bookingCampaign: event.bookingCampaign,
     }),
   });
 

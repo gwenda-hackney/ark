@@ -7,6 +7,7 @@ import {
 } from "./images";
 import { portableTextToRich } from "../../../functions/_lib/rich-text.js";
 import { cleanColour } from "../kitchen-colour.js";
+import { normalizeBookingCampaign } from "../../../../../shared/booking-campaign.js";
 import { categoryOf, withSeriesCategory } from "../promotions.js";
 import { EVENTS_QUERY, SERIES_QUERY } from "./queries";
 
@@ -104,6 +105,7 @@ type SanitySeries = {
   formerSlugs?: string[] | null;
   datesPending?: boolean | null;
   pageUrl?: string | null;
+  bookingCampaign?: string | null;
   logo?: {
     url?: string | null;
     width?: number | null;
@@ -137,6 +139,7 @@ function mapSeries(doc: SanitySeries): EventSeries | null {
     datesPending: doc.datesPending === true,
     gallery: Array.isArray(doc.gallery) ? doc.gallery : [],
     pageUrl: doc.pageUrl?.trim() || "",
+    bookingCampaign: normalizeBookingCampaign(doc.bookingCampaign),
     logo: doc.logo?.url
       ? {
           url: doc.logo.url,

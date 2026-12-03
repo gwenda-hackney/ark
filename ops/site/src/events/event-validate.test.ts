@@ -93,4 +93,11 @@ describe("where the problems are", () => {
 		const errors = validateEvent({ ...base, name: "", endsOn: "" }, series);
 		expect(firstErrorKey(errors, EVENT_FIELD_ORDER)).toBe("event-name");
 	});
+
+	it("rejects an OpenTable campaign tag with no letters or numbers", () => {
+		expect(validateEvent({ ...base, bookingCampaign: "---" }, series)).toEqual({
+			"event-booking-campaign": "Use letters or numbers for the campaign tag.",
+		});
+		expect(validateEvent({ ...base, bookingCampaign: "chez-pickle" }, series)).toEqual({});
+	});
 });

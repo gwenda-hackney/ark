@@ -2,6 +2,8 @@
  * EventRepository in memory (#186): for tests, and the reference for what
  * every adapter must do (event-repository.contract.test.js).
  */
+import { normalizeBookingCampaign } from "../../../../../../shared/booking-campaign.js";
+
 const EMPTY_EVENT = {
   name: "",
   artist: "",
@@ -35,6 +37,7 @@ const EMPTY_EVENT = {
   gallery: [],
   logo: null,
   accentColor: "",
+  bookingCampaign: "",
 };
 
 const EMPTY_OVERRIDES = {
@@ -120,7 +123,9 @@ export function memoryEventRepository() {
     },
     async create(fields) {
       const id = newId();
-      const event = { ...EMPTY_EVENT, ...copy(fields), id };
+      const data = copy(fields);
+      if ("bookingCampaign" in data) data.bookingCampaign = normalizeBookingCampaign(data.bookingCampaign);
+      const event = { ...EMPTY_EVENT, ...data, id };
       events.set(id, event);
       return copy(event);
     },
@@ -128,6 +133,7 @@ export function memoryEventRepository() {
       const event = events.get(String(id));
       if (!event) throw notFound();
       const { slug, ...rest } = copy(fields);
+      if ("bookingCampaign" in rest) rest.bookingCampaign = normalizeBookingCampaign(rest.bookingCampaign);
       Object.assign(event, rest, slug ? { slug } : {});
       return copy(event);
     },

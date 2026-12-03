@@ -27,6 +27,7 @@
 	import { descriptionReadout } from "../description-links";
 	import type { ApprovedArtist, OpsEvent } from "../../app/api";
 	import { itemSlug } from "../../app/nav";
+	import { normalizeBookingCampaign } from "../../../../../shared/booking-campaign.js";
 	import HeroImagePanel from "../HeroImagePanel.svelte";
 	import InheritedValue from "../InheritedValue.svelte";
 	import RepeatFields from "./RepeatFields.svelte";
@@ -101,6 +102,20 @@
 	const inherits = $derived(editingOccurrence || creatingNight);
 	const isSeries = $derived(!inherits && !creatingOnce && !editingOnce);
 	const isOnce = $derived(creatingOnce || editingOnce);
+	const campaignDefault = $derived(
+		normalizeBookingCampaign(form.webAddress || current?.slug || form.name),
+	);
+	const campaignPreview = $derived(normalizeBookingCampaign(form.bookingCampaign));
+	const campaignHint = $derived.by(() => {
+		const raw = form.bookingCampaign.trim();
+		if (raw && campaignPreview && raw !== campaignPreview) {
+			return `Saved as ot_campaign=${campaignPreview} (letters and numbers only).`;
+		}
+		if (!raw && campaignDefault) {
+			return `Defaults to ot_campaign=${campaignDefault} when left blank.`;
+		}
+		return undefined;
+	});
 	const follows = (key: SeriesTextKey) => inherits && !form.isOverridden(key);
 
 	/** The sections this part shows. A single date's When (and its night schedule) is on Details. */
@@ -360,6 +375,27 @@
 								prefix="gwenda.co.uk/whats-on/"
 								bind:value={form.webAddress}
 								placeholder={current.slug}
+								autocomplete="off"
+								spellcheck="false"
+							/>
+						</Field>
+					{/if}
+					{#if !inherits && categoryOf({ category: form.category }) !== "promotion"}
+						<Field
+							class="span-6"
+							label="OpenTable campaign"
+							for="event-booking-campaign"
+							optional
+							help="OpenTable campaign"
+							error={errors.get("event-booking-campaign")}
+							hint={campaignHint}
+						>
+							<TextField
+								id="event-booking-campaign"
+								size="sm"
+								prefix="ot_campaign="
+								bind:value={form.bookingCampaign}
+								placeholder={campaignDefault || "chezpickle"}
 								autocomplete="off"
 								spellcheck="false"
 							/>
