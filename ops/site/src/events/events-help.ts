@@ -62,6 +62,10 @@ export const EVENTS_HELP: PageHelpTopic[] = [
 		body: "On a series, Page address is the end of its page link (letters, numbers and dashes): gwenda.co.uk/whats-on/… It starts from the name and stays the same when you rename the series. Change it here if you want a different link. The website changes a minute or two after you save, and old links still lead to the page.",
 	},
 	{
+		title: "OpenTable campaign",
+		body: "Added as &ot_campaign=… on Book a table links for this event or pop-up kitchen so bookings can be tracked per night or pop-up in OpenTable. Starts from the page address with only lowercase letters and numbers (for example chezpickle); change it here if you want another campaign tag.",
+	},
+	{
 		title: "Default hero",
 		body: "The Photo on Details is the What's on flyer. The gold frame is the card: drag it, and zoom to tighten (scrolling over the photo zooms too). The buttons under it reset the framing, replace the photo, download the original and remove it. A night's own photo is its flyer while it's the next night. What's on shows the next night's flyer when that night has its own photo. The series photo is the fallback. Original downloads the file as it was uploaded.",
 	},

@@ -67,6 +67,8 @@ export type EventSeries = {
   }>;
   /** The series' own link from ops: a pop-up kitchen's Instagram or website. */
   pageUrl?: string;
+  /** OpenTable campaign tracking tag (`ot_campaign`), or "" for slug default. */
+  bookingCampaign?: string;
   /** A pop-up kitchen's logo from ops (#296); null when it has none. */
   logo?: { url: string; width: number; height: number } | null;
   /** A pop-up kitchen's own colour from ops (#319), "#0f4d32"; "" when none. */

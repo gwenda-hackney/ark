@@ -183,6 +183,17 @@ for (const [name, make] of Object.entries(ADAPTERS)) {
       assert.equal((await repo.get(id)).accentColor, "");
     });
 
+    it("an OpenTable campaign tag is kept, changed and cleared", async () => {
+      const { id } = await repo.create(seriesFields({ category: "popup" }));
+      assert.equal((await repo.get(id)).bookingCampaign, "", "empty unless given to repository");
+      await repo.update(id, { bookingCampaign: "chez-pickle" });
+      assert.equal((await repo.get(id)).bookingCampaign, "chezpickle");
+      await repo.update(id, { offer: "" });
+      assert.equal((await repo.get(id)).bookingCampaign, "chezpickle", "kept unless given");
+      await repo.update(id, { bookingCampaign: "" });
+      assert.equal((await repo.get(id)).bookingCampaign, "");
+    });
+
     it("a missing series is a 404", async () => {
       await assert.rejects(repo.get("999999"), { status: 404, message: "Event not found." });
       await assert.rejects(repo.update("999999", { offer: "x" }), { status: 404 });

@@ -106,12 +106,16 @@ describe("an ordinary night", () => {
   it("books a table for that night: OpenTable opened on its date and start time", () => {
     const { model, html } = page(karaoke(), { parts: new Map([BOOKINGS_ON]) });
     expect(model.lead.book).toEqual({
-      href: bookingUrlFor({ date: "2099-01-08", time: "19:00" }),
+      href: bookingUrlFor({
+        date: "2099-01-08",
+        time: "19:00",
+        campaign: "karaoke",
+      }),
       label: "Book a table for Thu 8 Jan",
     });
     expect(model.lead.book.href).not.toBe(bookingUrl);
     expect(html).toContain(">Book a table for Thu 8 Jan</a>");
-    expect(html).toContain("dateTime=2099-01-08T19:00");
+    expect(html).toContain("dateTime=2099-01-08T19:00&amp;ot_campaign=karaoke");
     expect(html).toMatch(
       /<a class="ch-btn ch-btn--solid" href="[^"]+" target="_blank" rel="noopener noreferrer">Book a table for Thu 8 Jan<\/a>/,
     );
@@ -138,7 +142,11 @@ describe("an ordinary night", () => {
       { parts: new Map([BOOKINGS_ON]) },
     );
     expect(model.lead.book.href).toBe(
-      bookingUrlFor({ date: "2099-01-08", time: "20:15" }),
+      bookingUrlFor({
+        date: "2099-01-08",
+        time: "20:15",
+        campaign: "karaoke",
+      }),
     );
   });
 
@@ -278,11 +286,19 @@ describe("an event over several days", () => {
     expect(model.lead.book).toBeNull();
     expect(model.days.map((day) => day.book)).toEqual([
       {
-        href: bookingUrlFor({ date: "2099-01-10", time: "12:00" }),
+        href: bookingUrlFor({
+          date: "2099-01-10",
+          time: "12:00",
+          campaign: "jam",
+        }),
         label: "Book a table for Sat 10 Jan",
       },
       {
-        href: bookingUrlFor({ date: "2099-01-11", time: "13:00" }),
+        href: bookingUrlFor({
+          date: "2099-01-11",
+          time: "13:00",
+          campaign: "jam",
+        }),
         label: "Book a table for Sun 11 Jan",
       },
     ]);
@@ -403,16 +419,32 @@ describe("a pop-up kitchen", () => {
     expect(html).not.toContain("instagram.com/chezpickle");
   });
 
-  it("books a table for the next night they're in", () => {
+  it("books a table for the next night they're in, with the pop-up campaign tag", () => {
     const { model } = page(kitchen, {
       category: "popup",
       nights: kitchen.nights,
       parts,
     });
     expect(model.lead.book).toEqual({
-      href: bookingUrlFor({ date: "2099-01-08", time: "19:00" }),
+      href: bookingUrlFor({
+        date: "2099-01-08",
+        time: "19:00",
+        campaign: "chezpickle",
+      }),
       label: "Book a table for Thu 8 Jan",
     });
+
+    const custom = page(
+      { ...kitchen, bookingCampaign: "winterpickle" },
+      { category: "popup", nights: kitchen.nights, parts },
+    );
+    expect(custom.model.lead.book.href).toBe(
+      bookingUrlFor({
+        date: "2099-01-08",
+        time: "19:00",
+        campaign: "winterpickle",
+      }),
+    );
   });
 
   it("leads to the food page when it has no chapter of its own", () => {
@@ -460,8 +492,12 @@ describe("a pop-up kitchen", () => {
     expect(defaultView.html).toContain(
       'href="/whats-on/chez-pickle/?date=2099-01-09"',
     );
-    expect(defaultView.html).toContain("dateTime=2099-01-09T17:00");
-    expect(defaultView.html).toContain("dateTime=2099-01-12T18:00");
+    expect(defaultView.html).toContain(
+      "dateTime=2099-01-09T17:00&amp;ot_campaign=chezpickle",
+    );
+    expect(defaultView.html).toContain(
+      "dateTime=2099-01-12T18:00&amp;ot_campaign=chezpickle",
+    );
 
     const chosenView = page(multi, {
       category: "popup",
@@ -471,14 +507,20 @@ describe("a pop-up kitchen", () => {
     });
     expect(chosenView.model.lead.when).toBe("Fri 9 Jan, 5–10pm");
     expect(chosenView.model.lead.book).toEqual({
-      href: bookingUrlFor({ date: "2099-01-09", time: "17:00" }),
+      href: bookingUrlFor({
+        date: "2099-01-09",
+        time: "17:00",
+        campaign: "chezpickle",
+      }),
       label: "Book a table for Fri 9 Jan",
     });
     expect(chosenView.model.moreDates.map((row) => row.date)).toEqual([
       "2099-01-08",
       "2099-01-12",
     ]);
-    expect(chosenView.html).toContain("dateTime=2099-01-08T17:00");
+    expect(chosenView.html).toContain(
+      "dateTime=2099-01-08T17:00&amp;ot_campaign=chezpickle",
+    );
   });
 });
 

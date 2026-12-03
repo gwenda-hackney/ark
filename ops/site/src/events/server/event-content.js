@@ -1,4 +1,5 @@
 import { expandSeriesOccurrenceDates, todayIso } from "../event-recurrence.js";
+import { normalizeBookingCampaign } from "../../../../../shared/booking-campaign.js";
 import { itemSlug } from "../../menu/item-key.js";
 import { storedAccentColor } from "./accent-color.js";
 import {
@@ -358,6 +359,8 @@ export function occurrencePayload(event, occurrence) {
     ...(publishedLogo(event) ? { seriesLogo: stableImageRef({ asset: publishedLogo(event) }) } : {}),
     // A pop-up kitchen's colour (#319), only when it has one on the website.
     ...(publishedAccentColor(event) ? { seriesAccentColor: publishedAccentColor(event) } : {}),
+    // OpenTable campaign tracking tag, when set (events and pop-ups).
+    ...(publishedBookingCampaign(event) ? { seriesBookingCampaign: publishedBookingCampaign(event) } : {}),
     isSpecialEdition: content.isSpecialEdition,
     seriesId: String(event?.slug || "").trim(),
     seriesTitle: String(event?.name || "").trim(),
@@ -430,6 +433,15 @@ export function publishedAccentColor(event) {
   return storedAccentColor(event?.accentColor);
 }
 
+/**
+ * The OpenTable campaign tracking tag for a night or pop-up kitchen, or ""
+ * for a deal (which has no Book a table button).
+ */
+export function publishedBookingCampaign(event) {
+  if (publishedCategory(event?.category) === "promotion") return "";
+  return normalizeBookingCampaign(event?.bookingCampaign);
+}
+
 export function publishedLogo(event) {
   if (publishedCategory(event?.category) !== "popup") return "";
   return String(event?.logo?.asset || "").trim();
@@ -453,6 +465,7 @@ export function sanitySeriesDocument({
   pageUrl = "",
   logo = "",
   accentColor = "",
+  bookingCampaign = "",
 }) {
   const key = String(slug || "").trim();
   const doc = {
@@ -493,6 +506,8 @@ export function sanitySeriesDocument({
   // on the website. Only a pop-up kitchen's, and left off when it has none.
   const accent = publishedAccentColor({ category, accentColor });
   if (accent) doc.accentColor = accent;
+  const campaign = publishedBookingCampaign({ category, bookingCampaign });
+  if (campaign) doc.bookingCampaign = campaign;
   return doc;
 }
 

@@ -1059,6 +1059,8 @@ export type OpsEvent = {
   logo?: OpsEventImage | null;
   /** A pop-up kitchen's own colour (#319), "#0f4d32", or "" for none; beside its logo. */
   accentColor?: string;
+  /** OpenTable tracking tag (`ot_campaign`), lowercase letters/digits, or "" for slug default. */
+  bookingCampaign?: string;
   dates: OpsEventOccurrence[];
   publish: {
     preview: "unpublished" | "stale" | "current";

@@ -135,6 +135,7 @@ async function resolveSeries(env, seriesId, selectedDate = "") {
           ...detail,
           schedule: record?.schedule || detail.schedule,
           pageUrl: record?.pageUrl || "",
+          bookingCampaign: record?.bookingCampaign || "",
           logo: record?.logo || null,
         },
         { category, nights, today: londonToday(), parts, selectedDate },

@@ -1,4 +1,5 @@
 import { sanityQuery } from "./sanity-query.js";
+import { normalizeBookingCampaign } from "../../../../shared/booking-campaign.js";
 import { portableTextToRich } from "./rich-text.js";
 import { categoryOf } from "../../src/lib/promotions.js";
 import {
@@ -56,6 +57,7 @@ const SERIES_LIST_QUERY = `*[_type == "eventSeries"] | order(title asc) {
   recurrence,
   replacesSeriesId,
   pageUrl,
+  bookingCampaign,
   "logo": logo{
     "url": asset->url,
     "width": asset->metadata.dimensions.width,
@@ -134,6 +136,8 @@ export async function fetchPublishedSeries(env) {
       replacesSeriesId: String(row.replacesSeriesId || "").trim(),
       // The series' own link from ops: its page elsewhere, or one of our forms.
       pageUrl: String(row.pageUrl || "").trim(),
+      // OpenTable campaign tracking tag (`ot_campaign`), or "" for slug default.
+      bookingCampaign: normalizeBookingCampaign(row.bookingCampaign),
       // A pop-up kitchen's logo from ops (#296), or null.
       logo: row.logo?.url
         ? {

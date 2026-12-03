@@ -1,3 +1,5 @@
+import { normalizeBookingCampaign } from "../../../../shared/booking-campaign.js";
+
 /** OpenTable reservations. Visibility is controlled in Sanity Site settings. */
 export const bookingUrl =
   "https://www.opentable.co.uk/r/gwenda-reservations-london?restref=508950&lang=en-GB&ot_source=Restaurant%20website";
@@ -21,14 +23,22 @@ function slotTime(time?: string | null): string {
  * Book a table for one night (#240): OpenTable's page for the bar opened on
  * that day and time (its `dateTime`), from the same link as bookingUrl, so
  * it still counts as booked through the website. `date` is the night's day
- * at the bar (YYYY-MM-DD) and `time` its start, London time (HH:MM). With
- * no date, the plain booking page.
+ * at the bar (YYYY-MM-DD) and `time` its start, London time (HH:MM), and
+ * `campaign` its `ot_campaign` tag (e.g. `chezpickle`). With no date, the
+ * plain booking page (still carrying `ot_campaign` when given).
  */
 export function bookingUrlFor({
   date,
   time,
-}: { date?: string | null; time?: string | null } = {}): string {
+  campaign,
+}: {
+  date?: string | null;
+  time?: string | null;
+  campaign?: string | null;
+} = {}): string {
   const day = String(date ?? "").trim();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return bookingUrl;
-  return `${bookingUrl}&dateTime=${day}T${slotTime(time)}`;
+  const tag = normalizeBookingCampaign(campaign);
+  const suffix = tag ? `&ot_campaign=${tag}` : "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return `${bookingUrl}${suffix}`;
+  return `${bookingUrl}&dateTime=${day}T${slotTime(time)}${suffix}`;
 }

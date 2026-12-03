@@ -4,6 +4,7 @@
  * (event-repository.js), never tables or columns here (#186).
  */
 import { itemSlug, namesClash } from "../../menu/item-key.js";
+import { normalizeBookingCampaign } from "../../../../../shared/booking-campaign.js";
 import { uploadImage } from "../../platform/image-upload.js";
 import { sanityProjectId } from "../../platform/sanity.js";
 import {
@@ -163,6 +164,9 @@ export async function createEvent(env, input) {
   });
   // A new series keeps its gallery in ops from the start (#183).
   const fields = { ...eventFieldsFromInput(input || {}, { slug }), driveFolderId: driveFolder.id, gallery: [] };
+  if (!fields.bookingCampaign && fields.category !== "promotion") {
+    fields.bookingCampaign = normalizeBookingCampaign(slug);
+  }
   let record;
   try {
     record = await eventRepository(env).create(fields);
@@ -192,6 +196,8 @@ export async function updateEvent(env, id, input) {
         : current.takingApplications,
     category: input?.category !== undefined ? input.category : current.category,
     accentColor: input?.accentColor !== undefined ? input.accentColor : current.accentColor,
+    bookingCampaign:
+      input?.bookingCampaign !== undefined ? input.bookingCampaign : current.bookingCampaign,
     pageUrl: input?.pageUrl !== undefined ? input.pageUrl : current.pageUrl,
     shortDescription:
       input?.shortDescription !== undefined
